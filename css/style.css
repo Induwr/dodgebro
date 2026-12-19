@@ -25,6 +25,7 @@ body {
     color: var(--ink);
     background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
 }
 
 body {
@@ -380,6 +381,13 @@ body {
     justify-content: center;
     padding: 8px;
     z-index: 10;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+}
+
+.overlay:not(.ending-overlay):not(.credits-overlay) {
+    align-items: flex-start;
 }
 
 .overlay.hidden,
@@ -394,10 +402,53 @@ body {
     padding: 12px 16px;
     max-width: 630px;
     width: 100%;
+    margin: auto;
     text-align: center;
     box-shadow: 0 18px 36px rgba(34, 12, 24, 0.34);
     max-height: 100%;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+}
+
+/* Slightly tighten Start Menu card so desktop 1366x768 shows no vertical scrollbar */
+#overlay-menu .menu-card {
+    padding: 9px 14px 10px;
+    max-width: 610px;
+}
+
+#overlay-menu .continue-btn {
+    padding: 6px 12px;
+    margin-bottom: 6px;
+    font-size: 0.88rem;
+}
+
+#overlay-menu .mode-grid {
+    gap: 5px;
+    margin-bottom: 6px;
+}
+
+#overlay-menu .mode-btn {
+    padding: 4px 7px;
+}
+
+#overlay-menu .compact-char-grid {
+    margin-bottom: 5px;
+}
+
+#overlay-menu .char-preview-canvas {
+    height: 52px;
+}
+
+#overlay-menu .tips-list {
+    margin: 0 0 6px;
+    font-size: 0.74rem;
+    line-height: 1.38;
+}
+
+#overlay-menu .primary-btn {
+    padding: 7px 16px;
+    font-size: 0.9rem;
 }
 
 .modal-card.compact {
@@ -1650,29 +1701,208 @@ kbd {
     }
 }
 
-@media (max-width: 640px) {
+@media (hover: none), (pointer: coarse) {
+    .footer-note {
+        display: none;
+    }
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+    html,
     body {
-        padding: 5px;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        padding: 0;
+    }
+
+    .app-shell {
+        height: 100vh;
+        height: 100dvh;
+        max-width: 100%;
+        overflow: hidden;
+        gap: 5px;
+        padding:
+            max(6px, env(safe-area-inset-top))
+            max(8px, env(safe-area-inset-right))
+            max(8px, env(safe-area-inset-bottom))
+            max(8px, env(safe-area-inset-left));
+    }
+
+    .top-bar {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    .top-bar h1 {
+        font-size: 1.05rem;
+    }
+
+    .mode-subtitle {
+        font-size: 0.66rem;
+    }
+
+    .stage-pill {
+        font-size: 0.68rem;
+        padding: 2px 8px;
+    }
+
+    .icon-btn {
+        width: 32px;
+        height: 32px;
+        font-size: 0.9rem;
+    }
+
+    .progress-bar-wrap {
+        flex: 0 0 auto;
+        padding: 3px 8px 4px;
     }
 
     .progress-meta {
-        font-size: 0.68rem;
+        font-size: 0.65rem;
+        gap: 4px;
+    }
+
+    .progress-total strong {
+        font-size: 0.74rem;
+    }
+
+    .milestones {
+        gap: 6px;
+    }
+
+    .progress-track {
+        height: 6px;
     }
 
     .hud-strip {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        flex: 0 0 auto;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
     }
 
-    .stats-grid.four-col {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .hud-card {
+        padding: 3px 4px;
+        border-radius: 9px;
+    }
+
+    .hud-label {
+        font-size: 0.58rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+
+    .hud-card strong {
+        font-size: 0.84rem;
+    }
+
+    .hearts {
+        font-size: 0.8rem;
+        gap: 1px;
+    }
+
+    .dodge-meter {
+        flex: 0 0 auto;
+        padding: 2px 9px 2px 4px;
+        gap: 6px;
+    }
+
+    .dodge-track {
+        height: 7px;
     }
 
     .dodge-label {
-        font-size: 0.7rem;
+        font-size: 0.66rem;
+    }
+
+    .stage-frame {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        min-width: 0;
+        aspect-ratio: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        overflow: visible;
+    }
+
+    #game-canvas {
+        width: 100%;
+        height: auto;
+        max-width: 100%;
+        max-height: 100%;
+        aspect-ratio: 16 / 9;
+        border: 3px solid var(--maroon);
+        border-radius: 14px;
+        background: #ffedd5;
+        box-shadow: var(--shadow);
+    }
+
+    .stage-frame.rush-active #game-canvas {
+        border-color: #f97316;
+        animation: rushBorderPulse 0.7s ease-in-out infinite alternate;
+    }
+
+    .stage-frame.streak-glow #game-canvas {
+        border-color: #fbbf24;
+        animation: streakGoldPulse 0.65s ease-out;
+    }
+
+    .rush-banner {
+        top: 6px;
+        font-size: 0.8rem;
+        padding: 4px 12px;
+    }
+
+    .touch-controls {
+        display: flex;
+        flex: 0 0 auto;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .control-btn,
+    .duck-btn {
+        padding: 15px 10px;
+        font-size: 0.96rem;
+    }
+
+    .footer-note {
+        display: none;
+    }
+
+    /* Fixed full-viewport modals so mobile buttons are always reachable & scrollable */
+    .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        padding:
+            max(10px, env(safe-area-inset-top))
+            max(10px, env(safe-area-inset-right))
+            max(10px, env(safe-area-inset-bottom))
+            max(10px, env(safe-area-inset-left));
+    }
+
+    .credits-overlay {
+        z-index: 70;
+        padding:
+            env(safe-area-inset-top)
+            env(safe-area-inset-right)
+            env(safe-area-inset-bottom)
+            env(safe-area-inset-left);
     }
 
     .modal-card {
         padding: 10px 10px;
+        max-height: none;
     }
 
     .mode-grid {
@@ -1697,16 +1927,305 @@ kbd {
         margin-bottom: 6px;
     }
 
+    .stats-grid.four-col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobile Landscape single-screen fit (~780-920px x 360-420px, zero page scroll) */
+@media (orientation: landscape) and (max-height: 540px) {
+    html,
+    body {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        padding: 0;
+    }
+
+    .app-shell {
+        height: 100vh;
+        height: 100dvh;
+        max-width: 100%;
+        overflow: hidden;
+        gap: 2px;
+        padding:
+            max(3px, env(safe-area-inset-top))
+            max(8px, env(safe-area-inset-right))
+            max(3px, env(safe-area-inset-bottom))
+            max(8px, env(safe-area-inset-left));
+    }
+
+    .top-bar {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        min-height: 26px;
+        gap: 6px;
+    }
+
+    .title-wrap {
+        flex-wrap: nowrap;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .top-bar h1 {
+        font-size: 0.92rem;
+        white-space: nowrap;
+    }
+
+    .mode-subtitle {
+        display: none;
+    }
+
+    .stage-pill {
+        font-size: 0.64rem;
+        padding: 2px 8px;
+        white-space: nowrap;
+    }
+
+    .top-actions {
+        gap: 4px;
+    }
+
+    .icon-btn {
+        width: 26px;
+        height: 26px;
+        font-size: 0.82rem;
+        border-radius: 8px;
+        border-width: 1.5px;
+        box-shadow: none;
+    }
+
+    .progress-bar-wrap {
+        flex: 0 0 auto;
+        padding: 0 4px;
+        border: none;
+        background: transparent;
+        gap: 0;
+    }
+
+    .progress-meta {
+        display: none;
+    }
+
+    .progress-track {
+        height: 4px;
+    }
+
+    .hud-strip {
+        flex: 0 0 auto;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+    }
+
+    .hud-card {
+        flex-direction: row;
+        gap: 5px;
+        padding: 1px 6px;
+        min-height: 20px;
+        border-radius: 7px;
+        border-width: 1.5px;
+        box-shadow: none;
+    }
+
+    .hud-label {
+        font-size: 0.6rem;
+        white-space: nowrap;
+    }
+
+    .hud-card strong {
+        font-size: 0.78rem;
+        line-height: 1.1;
+    }
+
+    .hearts {
+        font-size: 0.74rem;
+        gap: 1px;
+    }
+
+    .dodge-meter {
+        flex: 0 0 auto;
+        padding: 1px 8px 1px 4px;
+        gap: 6px;
+        border-width: 1.5px;
+    }
+
+    .dodge-track {
+        height: 6px;
+    }
+
+    .dodge-label {
+        font-size: 0.62rem;
+        line-height: 1.15;
+    }
+
+    .stage-frame {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        min-width: 0;
+        aspect-ratio: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        overflow: visible;
+    }
+
+    #game-canvas {
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        max-height: 100%;
+        aspect-ratio: 16 / 9;
+        border: 3px solid var(--maroon);
+        border-radius: 12px;
+        background: #ffedd5;
+        box-shadow: var(--shadow);
+    }
+
+    .stage-frame.rush-active #game-canvas {
+        border-color: #f97316;
+        animation: rushBorderPulse 0.7s ease-in-out infinite alternate;
+    }
+
+    .stage-frame.streak-glow #game-canvas {
+        border-color: #fbbf24;
+        animation: streakGoldPulse 0.65s ease-out;
+    }
+
+    .rush-banner {
+        top: 4px;
+        font-size: 0.72rem;
+        padding: 2px 10px;
+    }
+
+    .unlock-toast {
+        top: 4px;
+        font-size: 0.72rem;
+        padding: 4px 12px;
+    }
+
     .touch-controls {
-        flex-direction: column;
+        display: flex;
+        flex: 0 0 auto;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 6px;
+        height: 44px;
+    }
+
+    .lane-btns {
+        gap: 6px;
+        flex: 1.1;
     }
 
     .control-btn,
     .duck-btn {
-        padding: 12px 10px;
+        padding: 6px 10px;
+        font-size: 0.84rem;
+        border-radius: 10px;
+        box-shadow: 0 2px 0 rgba(127, 29, 58, 0.18);
+    }
+
+    .duck-btn {
+        flex: 1.25;
+        box-shadow: 0 2px 0 #134e4a;
     }
 
     .footer-note {
-        font-size: 0.66rem;
+        display: none;
+    }
+
+    /* Fixed full-viewport modals so all overlay buttons stay reachable with internal scroll */
+    .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        padding:
+            max(6px, env(safe-area-inset-top))
+            max(10px, env(safe-area-inset-right))
+            max(6px, env(safe-area-inset-bottom))
+            max(10px, env(safe-area-inset-left));
+    }
+
+    .credits-overlay {
+        z-index: 70;
+        padding:
+            env(safe-area-inset-top)
+            env(safe-area-inset-right)
+            env(safe-area-inset-bottom)
+            env(safe-area-inset-left);
+    }
+
+    .modal-card {
+        padding: 8px 12px;
+        max-height: none;
+    }
+
+    .modal-card h2 {
+        font-size: 1rem;
+        margin-bottom: 4px;
+    }
+
+    .mode-grid {
+        gap: 4px;
+        margin-bottom: 5px;
+    }
+
+    .mode-btn {
+        padding: 4px 6px;
+    }
+
+    .char-preview-canvas {
+        height: 46px;
+    }
+
+    .char-preview-canvas.tall {
+        height: 58px;
+    }
+
+    .heart-art {
+        height: 58px;
+    }
+
+    .tips-list {
+        font-size: 0.68rem;
+        margin-bottom: 5px;
+    }
+
+    .ending-overlay {
+        padding:
+            max(6px, env(safe-area-inset-top))
+            max(10px, env(safe-area-inset-right))
+            max(6px, env(safe-area-inset-bottom))
+            max(10px, env(safe-area-inset-left));
+    }
+
+    .ending-banner {
+        padding: 5px 14px;
+    }
+
+    .ending-banner h2 {
+        font-size: 1rem;
+    }
+
+    .ending-subtitle {
+        font-size: 0.72rem;
+    }
+
+    .ending-actions {
+        padding: 5px 8px;
+        gap: 6px;
+    }
+
+    .ending-actions .primary-btn,
+    .ending-actions .secondary-btn,
+    .ending-actions .credits-open-btn {
+        padding: 5px 10px;
+        font-size: 0.76rem;
     }
 }
