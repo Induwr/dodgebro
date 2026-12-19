@@ -2025,7 +2025,7 @@ kbd {
 
     .dodge-meter {
         order: 2;
-        flex: 0 0 clamp(92px, 16vw, 146px);
+        flex: 0 0 clamp(98px, 17vw, 152px);
         height: 24px;
         padding: 2px 7px 2px 4px;
         gap: 5px;
@@ -2037,11 +2037,12 @@ kbd {
     }
 
     .dodge-label {
-        font-size: 0.58rem;
+        font-size: 0.6rem;
         line-height: 1;
-        max-width: 68px;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: none;
+        overflow: visible;
+        text-overflow: clip;
     }
 
     .top-bar {
@@ -2474,5 +2475,75 @@ kbd {
 
     .install-wait-notice p {
         font-size: 0.76rem;
+    }
+}
+
+/* =========================================================
+   PORTRAIT ROTATE OVERLAY (mobile phones in portrait only;
+   Install Gate stays higher at z-index: 9999!)
+   ========================================================= */
+.rotate-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background: linear-gradient(180deg, #fff3d6 0%, #f7c8a0 100%);
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding:
+        max(20px, env(safe-area-inset-top))
+        max(20px, env(safe-area-inset-right))
+        max(20px, env(safe-area-inset-bottom))
+        max(20px, env(safe-area-inset-left));
+}
+
+.rotate-card {
+    max-width: 340px;
+    width: 100%;
+    background: var(--cream);
+    border: 3px solid var(--maroon);
+    border-radius: 22px;
+    padding: 26px 20px;
+    box-shadow: 0 18px 36px rgba(84, 24, 44, 0.22);
+}
+
+.rotate-icon {
+    font-size: 3.1rem;
+    line-height: 1;
+    margin-bottom: 6px;
+    display: inline-block;
+    animation: phoneTiltHint 2.2s ease-in-out infinite;
+}
+
+.rotate-arrows {
+    font-size: 1.5rem;
+    line-height: 1;
+    margin-bottom: 12px;
+}
+
+@keyframes phoneTiltHint {
+    0%, 20% { transform: rotate(0deg); }
+    50%, 75% { transform: rotate(-90deg); }
+    100% { transform: rotate(0deg); }
+}
+
+.rotate-card h2 {
+    margin: 0 0 8px;
+    font-size: 1.18rem;
+    line-height: 1.38;
+    color: var(--maroon);
+}
+
+.rotate-card p {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+@media (orientation: portrait) and (max-width: 820px) and (pointer: coarse) {
+    .rotate-overlay {
+        display: flex;
     }
 }
