@@ -2,15 +2,19 @@
     'use strict';
 
     // === Default Audio Levels (tweak here anytime) ===
-    const DEFAULT_MUSIC_VOLUME = 0.35;
-    const DEFAULT_SFX_VOLUME = 0.7;
+    const DEFAULT_MUSIC_VOLUME = 0.55;
+    const DEFAULT_SFX_VOLUME = 0.9;
     const DEFAULT_MUSIC_TRACK = 'tea'; // 'tea' | 'forest' | 'night' | 'off'
 
     // === Nature Ambience Mix Levels (routed through musicGain) ===
-    const FOREST_BIRD_VOLUME = 0.068;
-    const FOREST_BREEZE_VOLUME = 0.032;
-    const NIGHT_CRICKET_VOLUME = 0.04;
-    const NIGHT_OWL_VOLUME = 0.085;
+    const FOREST_BIRD_VOLUME = 0.095;
+    const FOREST_BREEZE_VOLUME = 0.045;
+    const NIGHT_CRICKET_VOLUME = 0.06;
+    const NIGHT_OWL_VOLUME = 0.12;
+
+    // Effective loudness boost (protected against clipping by DynamicsCompressorNode)
+    const MUSIC_BUS_BOOST = 1.45;
+    const SFX_BUS_BOOST = 1.65;
 
     const MUTE_KEY = 'nandaQuestionsMutedV1';
 
@@ -89,8 +93,22 @@
                 this.musicGain = this.ctx.createGain();
                 this.sfxGain = this.ctx.createGain();
 
-                this.musicGain.connect(this.masterGain);
-                this.sfxGain.connect(this.masterGain);
+                // Soft dynamics compressor prevents clipping while boosting mobile speaker loudness
+                if (typeof this.ctx.createDynamicsCompressor === 'function') {
+                    this.compressor = this.ctx.createDynamicsCompressor();
+                    this.compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
+                    this.compressor.knee.setValueAtTime(12, this.ctx.currentTime);
+                    this.compressor.ratio.setValueAtTime(6, this.ctx.currentTime);
+                    this.compressor.attack.setValueAtTime(0.005, this.ctx.currentTime);
+                    this.compressor.release.setValueAtTime(0.12, this.ctx.currentTime);
+                    this.musicGain.connect(this.compressor);
+                    this.sfxGain.connect(this.compressor);
+                    this.compressor.connect(this.masterGain);
+                } else {
+                    this.compressor = null;
+                    this.musicGain.connect(this.masterGain);
+                    this.sfxGain.connect(this.masterGain);
+                }
                 this.masterGain.connect(this.ctx.destination);
 
                 this.applyGains(true);
@@ -108,9 +126,11 @@
             const effectiveOff = this.creditsMode
                 ? (this.creditsMuted || this.musicMuted)
                 : (this.musicMuted || this.musicTrack === 'off');
-            const volScale = this.creditsMode ? 0.85 : 1.0;
-            const targetMusic = effectiveOff ? 0.0001 : Math.max(0.0001, this.musicVolume * volScale);
-            const targetSfx = this.sfxMuted ? 0.0001 : Math.max(0.0001, this.sfxVolume);
+            const volScale = this.creditsMode ? 0.88 : 1.0;
+            const curvedMusic = Math.pow(Math.max(0, this.musicVolume), 0.85) * MUSIC_BUS_BOOST * volScale;
+            const curvedSfx = Math.pow(Math.max(0, this.sfxVolume), 0.8) * SFX_BUS_BOOST;
+            const targetMusic = effectiveOff ? 0.0001 : Math.max(0.0001, curvedMusic);
+            const targetSfx = this.sfxMuted ? 0.0001 : Math.max(0.0001, curvedSfx);
 
             if (immediate) {
                 this.masterGain.gain.setValueAtTime(targetMaster, now);
@@ -202,7 +222,11 @@
             if (this.tabHidden) {
                 this.stopMusicLoop();
             } else {
-                this.syncMusicPlayback();
+                if (!this.muted) {
+                    this.unlock();
+                } else {
+                    this.syncMusicPlayback();
+                }
             }
         }
 
@@ -351,6 +375,15 @@
             return buf;
         }
 
+        cleanupOnEnd(osc, nodes) {
+            osc.onended = function () {
+                try { osc.disconnect(); } catch (e) {}
+                for (let i = 0; i < nodes.length; i++) {
+                    try { nodes[i].disconnect(); } catch (e) {}
+                }
+            };
+        }
+
         connectWithOptionalPan(node, panVal) {
             if (this.ctx && typeof this.ctx.createStereoPanner === 'function') {
                 const panner = this.ctx.createStereoPanner();
@@ -360,7 +393,7 @@
                 return panner;
             }
             node.connect(this.musicGain);
-            return this.musicGain;
+            return null;
         }
 
         startForestAmbience(gen) {
@@ -435,9 +468,9 @@
                     osc.frequency.exponentialRampToValueAtTime(peakF, t0 + dur * 0.52);
                     osc.frequency.exponentialRampToValueAtTime(startF * 0.94, t0 + dur);
 
-                    // Soft lowpass removes any shrill edge
+                    // Soft lowpass keeps phone-speaker clarity without harsh edge
                     filter.type = 'lowpass';
-                    filter.frequency.setValueAtTime(3400, t0);
+                    filter.frequency.setValueAtTime(4000, t0);
 
                     gain.gain.setValueAtTime(0.0001, t0);
                     gain.gain.linearRampToValueAtTime(FOREST_BIRD_VOLUME * (0.75 + Math.random() * 0.3), t0 + 0.018);
@@ -445,7 +478,8 @@
 
                     osc.connect(filter);
                     filter.connect(gain);
-                    this.connectWithOptionalPan(gain, pan);
+                    const panner = this.connectWithOptionalPan(gain, pan);
+                    this.cleanupOnEnd(osc, panner ? [filter, gain, panner] : [filter, gain]);
                     osc.start(t0);
                     osc.stop(t0 + dur + 0.03);
                 }
@@ -502,7 +536,8 @@
 
                     osc.connect(filter);
                     filter.connect(gain);
-                    this.connectWithOptionalPan(gain, pan);
+                    const panner = this.connectWithOptionalPan(gain, pan);
+                    this.cleanupOnEnd(osc, panner ? [filter, gain, panner] : [filter, gain]);
                     osc.start(t0);
                     osc.stop(t0 + 0.085);
                 }
@@ -535,7 +570,7 @@
                     osc.frequency.exponentialRampToValueAtTime(h.f2, t0 + h.dur);
 
                     filter.type = 'lowpass';
-                    filter.frequency.setValueAtTime(640, t0);
+                    filter.frequency.setValueAtTime(1100, t0);
 
                     gain.gain.setValueAtTime(0.0001, t0);
                     gain.gain.linearRampToValueAtTime(h.vol, t0 + 0.09);
@@ -543,7 +578,8 @@
 
                     osc.connect(filter);
                     filter.connect(gain);
-                    this.connectWithOptionalPan(gain, pan);
+                    const panner = this.connectWithOptionalPan(gain, pan);
+                    this.cleanupOnEnd(osc, panner ? [filter, gain, panner] : [filter, gain]);
                     osc.start(t0);
                     osc.stop(t0 + h.dur + 0.06);
                 }
@@ -568,11 +604,13 @@
                     const filter = this.ctx.createBiquadFilter();
                     filter.type = 'lowpass';
                     filter.frequency.setValueAtTime(filterFreq, now);
-                    filter.Q.setValueAtTime(0.8, now);
+                    filter.Q.setValueAtTime(0.7, now);
                     osc.connect(filter);
                     filter.connect(gain);
+                    this.cleanupOnEnd(osc, [filter, gain]);
                 } else {
                     osc.connect(gain);
+                    this.cleanupOnEnd(osc, [gain]);
                 }
                 gain.connect(this.musicGain);
                 osc.start(now);
@@ -596,14 +634,14 @@
                 if (beatInBar === 0) {
                     const chord = chords[Math.floor(step / 4) % chords.length];
                     for (let i = 0; i < chord.length; i++) {
-                        this.musicNote('sine', chord[i], 2.55, i === 0 ? 0.14 : 0.095, 920, 0.09);
+                        this.musicNote('sine', chord[i], 2.55, i === 0 ? 0.16 : 0.115, 1850, 0.09);
                     }
-                    // Subtle warm triangle overtone on bass
-                    this.musicNote('triangle', chord[0] * 0.5, 2.5, 0.075, 520, 0.08);
+                    // Subtle warm triangle overtone on bass (audible on small phone speakers)
+                    this.musicNote('triangle', chord[0] * 0.5, 2.5, 0.11, 860, 0.08);
                 }
                 const m = melody[step % melody.length];
                 if (m > 0) {
-                    this.musicNote('triangle', m, 0.85, 0.055, 1150, 0.03);
+                    this.musicNote('triangle', m, 0.85, 0.095, 2400, 0.03);
                 }
                 return 680;
             }
@@ -620,12 +658,12 @@
                 if (step % 4 === 0) {
                     const pad = pads[Math.floor(step / 4) % pads.length];
                     for (let i = 0; i < pad.length; i++) {
-                        this.musicNote('sine', pad[i], 4.2, 0.10, 760, 0.55);
+                        this.musicNote('sine', pad[i], 4.2, 0.125, 1600, 0.55);
                     }
                 }
                 if (step % 2 === 1 && Math.random() < 0.72) {
                     const note = pentatonic[Math.floor(Math.random() * pentatonic.length)];
-                    this.musicNote('sine', note, 1.9, 0.05, 1600, 0.03);
+                    this.musicNote('sine', note, 1.9, 0.085, 2800, 0.03);
                 }
                 return 950;
             }
@@ -641,11 +679,11 @@
                 ];
                 if (step % 4 === 0) {
                     const b = basses[Math.floor(step / 4) % basses.length];
-                    this.musicNote('sine', b, 3.3, 0.16, 480, 0.45);
-                    this.musicNote('triangle', b * 1.5, 3.2, 0.05, 580, 0.5);
+                    this.musicNote('sine', b, 3.3, 0.19, 900, 0.45);
+                    this.musicNote('triangle', b * 1.5, 3.2, 0.085, 1150, 0.5);
                 }
                 const n = arp[step % arp.length];
-                this.musicNote('sine', n, 1.55, 0.068, 1250, 0.04);
+                this.musicNote('sine', n, 1.55, 0.105, 2200, 0.04);
                 return 740;
             }
 
@@ -668,6 +706,7 @@
                 gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
                 osc.connect(gain);
                 gain.connect(this.sfxGain);
+                this.cleanupOnEnd(osc, [gain]);
                 osc.start(now);
                 osc.stop(now + duration + 0.02);
             } catch (err) {
@@ -801,6 +840,7 @@
                     osc.connect(filter);
                     filter.connect(gain);
                     gain.connect(this.musicGain);
+                    this.cleanupOnEnd(osc, [filter, gain]);
                     osc.start(t0);
                     osc.stop(t0 + 2.5);
                 }
@@ -831,6 +871,7 @@
                     osc.connect(filter);
                     filter.connect(gain);
                     gain.connect(self.musicGain);
+                    self.cleanupOnEnd(osc, [filter, gain]);
                     osc.start(t0);
                     osc.stop(t0 + dur + 0.06);
                 } catch (err) {}

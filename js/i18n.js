@@ -3,9 +3,9 @@
 
     const UI_STRINGS = {
         si: {
-            docTitle: 'බේරියන්! — ප්‍රශ්න වලින් බේරෙන්න',
-            appTitle: 'බේරියන්!',
-            appSubtitle: 'ප්‍රශ්න වලින් බේරෙන්න',
+            docTitle: 'ප්‍රශ්න වලින් බේරියන්! — DodgeBro!',
+            appTitle: 'ප්‍රශ්න වලින් බේරියන්!',
+            appSubtitle: 'DodgeBro!',
             btnPauseAria: 'Pause',
             btnMuteAria: 'ශබ්දය නවත්තන්න',
             btnUnmuteAria: 'ශබ්දය දාන්න',
@@ -20,12 +20,12 @@
             hudBest: 'හොඳම',
             hudHearts: 'සිතේ ඉවසීම',
 
-            dodgeReady: 'Dodge සූදානම්! (Space)',
-            dodgeActive: 'Phone බලනවා... 📱',
+            dodgeReady: 'Shield සූදානම්! (Space)',
+            dodgeActive: 'Shield Active! 🛡️',
             dodgeCooling: 'සූදානම් වෙමින්...',
-            duckLabelNormal: 'Phone බලනවා 📱',
-            duckLabelGirl: 'Phone බලනවා 📱',
-            duckLabelHero: 'වීරයා Phone බලනවා! 📱',
+            duckLabelNormal: 'Shield! 🛡️',
+            duckLabelGirl: 'Shield! 🛡️',
+            duckLabelHero: 'වීරයා Shield! 🛡️',
 
             btnContinue: '▶ දිගටම කරන්න (Continue)',
             modeLabels: {
@@ -78,7 +78,7 @@
             toastHeartLocked: '🔒 ලකුණු 200,000ක් සම්පූර්ණ කරලා +1 හදවත unlock කරගන්න!',
 
             tipGood: '<strong>කොළ ප්‍රශ්න (★)</strong> → ඒ lane එකේම කෙළින් ඉන්න: <strong>+1,000</strong>!',
-            tipBad: '<strong>රතු ප්‍රශ්න (!)</strong> → වැදුණොත් <strong>-1,000</strong> සහ <strong>-1 ❤️</strong>! Lane මාරු / <kbd>Space</kbd> Phone බලන්න ({cooldown}s recharge).',
+            tipBad: '<strong>රතු ප්‍රශ්න (!)</strong> → වැදුණොත් <strong>-1,000</strong> සහ <strong>-1 ❤️</strong>! Lane මාරු / <kbd>Space</kbd> 🛡️ Shield ({cooldown}s recharge).',
             tipUnlocks: '🎯 <strong>100,000</strong> = සුපිරි වීරයා · <strong>200,000</strong> = +1 හදවත · Power-ups &amp; Auto-save තියෙනවා!',
 
             btnStart: 'සෙල්ලම් කරමු! ▶',
@@ -136,8 +136,8 @@
 
             btnUp: '▲ උඩට',
             btnDown: '▼ යටට',
-            btnDuckReady: '📱 Phone බලන්න! (Dodge)',
-            btnDuckActive: '📱 Phone බලනවා...',
+            btnDuckReady: '🛡️ Shield',
+            btnDuckActive: '🛡️ Active!',
             footerHtml: '<kbd>↑/↓</kbd> · <kbd>W/S</kbd> Lane · <kbd>Space</kbd> Dodge ({cooldown}s) · <span class="legend-bad">● රතු = -1,000 / -1❤️</span> · <span class="legend-good">● කොළ = +1,000</span>',
 
             powerupHealLabel: 'තේ / කැවුම්',
@@ -159,8 +159,8 @@
             shareCopiedToast: '📋 Challenge text copy වුණා!',
             shareDownloadedToast: '🖼️ Score Card PNG download වුණා!',
             shareFilename: 'beriyan-score.png',
-            shareCardHeader: 'බේරියන්! • DodgeBro!',
-            shareCardSub: 'ප්‍රශ්න වලින් බේරෙන්න',
+            shareCardHeader: 'ප්‍රශ්න වලින් බේරියන්! • DodgeBro!',
+            shareCardSub: 'Dodge the Drama',
             shareCardTotalLabel: 'මුළු ලකුණු',
             shareCardCta: 'මගේ score එක beat කරලා පෙන්නන්න! 🔥',
 
@@ -271,12 +271,12 @@
             hudBest: 'Best',
             hudHearts: 'Patience',
 
-            dodgeReady: 'Dodge Ready! (Space)',
-            dodgeActive: 'Checking phone... 📱',
+            dodgeReady: 'Shield Ready! (Space)',
+            dodgeActive: 'Shield Active! 🛡️',
             dodgeCooling: 'Recharging...',
-            duckLabelNormal: 'Checking phone 📱',
-            duckLabelGirl: 'Checking phone 📱',
-            duckLabelHero: 'Hero on phone! 📱',
+            duckLabelNormal: 'Shield! 🛡️',
+            duckLabelGirl: 'Shield! 🛡️',
+            duckLabelHero: 'Hero Shield! 🛡️',
 
             btnContinue: '▶ Continue Run',
             modeLabels: {
@@ -329,7 +329,7 @@
             toastHeartLocked: '🔒 Reach 200,000 total score to unlock +1 Heart!',
 
             tipGood: '<strong>Green bubbles (★)</strong> → Stay upright in that lane: <strong>+1,000</strong>!',
-            tipBad: '<strong>Red bubbles (!)</strong> → Getting hit costs <strong>-1,000</strong> &amp; <strong>-1 ❤️</strong>! Switch lanes / <kbd>Space</kbd> check phone ({cooldown}s recharge).',
+            tipBad: '<strong>Red bubbles (!)</strong> → Getting hit costs <strong>-1,000</strong> &amp; <strong>-1 ❤️</strong>! Switch lanes / <kbd>Space</kbd> 🛡️ Shield ({cooldown}s recharge).',
             tipUnlocks: '🎯 <strong>100,000</strong> = Super Hero · <strong>200,000</strong> = +1 Heart · Power-ups &amp; Auto-save included!',
 
             btnStart: 'Play Now! ▶',
@@ -387,8 +387,8 @@
 
             btnUp: '▲ Up',
             btnDown: '▼ Down',
-            btnDuckReady: '📱 Check Phone! (Dodge)',
-            btnDuckActive: '📱 Checking phone...',
+            btnDuckReady: '🛡️ Shield',
+            btnDuckActive: '🛡️ Active!',
             footerHtml: '<kbd>↑/↓</kbd> · <kbd>W/S</kbd> Lane · <kbd>Space</kbd> Dodge ({cooldown}s) · <span class="legend-bad">● Red = -1,000 / -1❤️</span> · <span class="legend-good">● Green = +1,000</span>',
 
             powerupHealLabel: 'Tea / Kevum',
@@ -410,7 +410,7 @@
             shareCopiedToast: '📋 Challenge text copied!',
             shareDownloadedToast: '🖼️ Score Card PNG downloaded!',
             shareFilename: 'dodgebro-score.png',
-            shareCardHeader: 'DodgeBro! • බේරියන්!',
+            shareCardHeader: 'DodgeBro! • ප්‍රශ්න වලින් බේරියන්!',
             shareCardSub: 'Dodge the Drama',
             shareCardTotalLabel: 'Total Score',
             shareCardCta: 'Think you can beat my score? 🔥',

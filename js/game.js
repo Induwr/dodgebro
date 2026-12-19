@@ -1,6 +1,32 @@
 (function (global) {
     'use strict';
 
+    // === Mobile-Only PWA Install Gate Toggle ===
+    const ALLOW_MOBILE_BROWSER_PLAY = false;
+    const INSTALL_STARTED_KEY = 'dodgebro_install_started_at';
+    const INSTALL_DONE_KEY = 'dodgebro_installed_flag';
+    const INSTALL_COOLDOWN_MS = 30000;
+    const INSTALL_COUNTDOWN_SECONDS = 20;
+
+    // Capture beforeinstallprompt as early as possible (before DOMContentLoaded)
+    let earlyDeferredInstallPrompt = null;
+    let earlyInstallPromptListener = null;
+    let earlyAppInstalledListener = null;
+
+    global.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        earlyDeferredInstallPrompt = e;
+        if (typeof earlyInstallPromptListener === 'function') {
+            earlyInstallPromptListener(e);
+        }
+    });
+    global.addEventListener('appinstalled', function () {
+        earlyDeferredInstallPrompt = null;
+        if (typeof earlyAppInstalledListener === 'function') {
+            earlyAppInstalledListener();
+        }
+    });
+
     // === Tunable Gameplay Constants ===
     const DUCK_DURATION_SECONDS = 0.45;
     const DUCK_COOLDOWN_SECONDS = 10;
@@ -41,8 +67,11 @@
     const SETTINGS_KEY = 'nandaQuestionsSettingsV1';
     const VALID_TRACKS = ['tea', 'forest', 'night', 'off'];
     const VALID_THEMES = ['home', 'city', 'night', 'forest', 'beach'];
-    const AUTO_SAVE_INTERVAL_SECONDS = 3.0;
+    const AUTO_SAVE_INTERVAL_SECONDS = 8.0;
     const RESUME_GRACE_SECONDS = 1.2;
+    const MAX_PARTICLES_PLAY = 45;
+    const MAX_PARTICLES_ENDING = 80;
+    const MAX_POPUPS = 10;
 
     const LOGICAL_WIDTH = 960;
     const LOGICAL_HEIGHT = 540;
@@ -288,6 +317,28 @@
             this.cardHeartTitleEl = document.getElementById('card-heart-title');
             this.cardHeartStatusEl = document.getElementById('card-heart-status');
             this.previewCanvases = Array.prototype.slice.call(document.querySelectorAll('.char-preview-canvas'));
+            // Cache enclosing overlay elements once so we never call .closest() inside the 60fps loop
+            this.previewItems = this.previewCanvases.map(function (c) {
+                return {
+                    canvas: c,
+                    overlay: c.closest('.overlay'),
+                    avatarId: c.getAttribute('data-preview-avatar')
+                };
+            });
+            this.fullscreenBtn = document.getElementById('btn-fullscreen');
+            this.hudCache = {
+                score: null,
+                best: null,
+                combo: null,
+                hearts: '',
+                dodgeClass: '',
+                dodgeWidth: '',
+                dodgeLabel: '',
+                duckCooling: null,
+                duckText: '',
+                readyFlash: null
+            };
+            this.progressDirty = false;
 
             this.startBtn = document.getElementById('btn-start');
             this.continueBtn = document.getElementById('btn-continue');
@@ -395,6 +446,10 @@
             this.applyLanguage(this.settings.language);
             this.updateMuteUI();
             this.updateHUD();
+            this.installGateActive = false;
+            this.installTimer = null;
+            this.isInstallingApp = false;
+            this.initInstallGate();
 
             const self = this;
             global.requestAnimationFrame(function (now) {
@@ -501,15 +556,15 @@
 
         renderVisiblePreviews(time) {
             if (!global.NandaRenderer || !global.NandaRenderer.renderCharacterPreview) return;
+            // Skip preview canvas rendering completely during active gameplay unless a modal is open
+            if (this.state === 'playing' && !this.settingsOpen && !this.shareOpen) return;
+            if (this.state === 'ending' && !this.settingsOpen) return;
             const unlockedHero = this.progress.unlockedCapeHero || this.progress.totalScore >= UNLOCK_CHARACTER_SCORE;
-            for (let i = 0; i < this.previewCanvases.length; i++) {
-                const canvas = this.previewCanvases[i];
-                const overlay = canvas.closest('.overlay');
-                // Only animate canvases inside currently visible modals (Intel HD 4000 friendly)
-                if (overlay && overlay.classList.contains('hidden')) continue;
-                const avatarId = canvas.getAttribute('data-preview-avatar');
-                const isLocked = avatarId === 'capeHero' && !unlockedHero;
-                global.NandaRenderer.renderCharacterPreview(canvas, avatarId, time, isLocked);
+            for (let i = 0; i < this.previewItems.length; i++) {
+                const item = this.previewItems[i];
+                if (item.overlay && item.overlay.classList.contains('hidden')) continue;
+                const isLocked = item.avatarId === 'capeHero' && !unlockedHero;
+                global.NandaRenderer.renderCharacterPreview(item.canvas, item.avatarId, time, isLocked);
             }
         }
 
@@ -599,7 +654,242 @@
             }
         }
 
+        initInstallGate() {
+            const gateEl = document.getElementById('overlay-install-gate');
+            if (!gateEl) return;
+
+            const isStandalone = Boolean(
+                (global.matchMedia && (
+                    global.matchMedia('(display-mode: standalone)').matches ||
+                    global.matchMedia('(display-mode: fullscreen)').matches
+                )) || global.navigator.standalone === true
+            );
+            const isMobileUA = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+            const isSmallCoarse = Boolean(
+                global.matchMedia &&
+                global.matchMedia('(pointer: coarse)').matches &&
+                Math.min(global.screen.width, global.screen.height) <= 820
+            );
+            const isMobile = isMobileUA || isSmallCoarse;
+            const isLocalDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:';
+
+            if (ALLOW_MOBILE_BROWSER_PLAY || !isMobile || isStandalone || isLocalDev) {
+                this.installGateActive = false;
+                gateEl.classList.add('hidden');
+                return;
+            }
+
+            // Show mobile-only install gate & block browser gameplay
+            this.installGateActive = true;
+            gateEl.classList.remove('hidden');
+
+            const installBtn = document.getElementById('btn-install-app');
+            const skipBtn = document.getElementById('btn-install-skip');
+            const statusBox = document.getElementById('install-status-box');
+            const statusText = document.getElementById('install-status-text');
+            const spinner = document.getElementById('install-spinner');
+            const self = this;
+
+            // Keep #btn-install-skip strictly hidden when ALLOW_MOBILE_BROWSER_PLAY === false
+            if (skipBtn) {
+                skipBtn.classList.toggle('hidden', !ALLOW_MOBILE_BROWSER_PLAY);
+            }
+
+            const readStartedAt = function () {
+                try {
+                    const n = parseInt(global.localStorage.getItem(INSTALL_STARTED_KEY) || '0', 10);
+                    return Number.isFinite(n) ? n : 0;
+                } catch (err) {
+                    return 0;
+                }
+            };
+            const isCooldownActive = function () {
+                const started = readStartedAt();
+                return started > 0 && (Date.now() - started) < INSTALL_COOLDOWN_MS;
+            };
+            const saveRaw = function (k, v) {
+                try { global.localStorage.setItem(k, v); } catch (err) {}
+            };
+            const removeRaw = function (k) {
+                try { global.localStorage.removeItem(k); } catch (err) {}
+            };
+
+            const clearCountdown = function () {
+                if (self.installTimer !== null) {
+                    global.clearInterval(self.installTimer);
+                    self.installTimer = null;
+                }
+            };
+
+            const showInstallingState = function (initialLeftSecs) {
+                if (installBtn) {
+                    installBtn.disabled = true;
+                    installBtn.classList.add('installing', 'hidden');
+                }
+                if (statusBox) statusBox.classList.remove('hidden');
+                if (spinner) spinner.classList.remove('hidden');
+
+                let secsLeft = Math.max(0, Math.min(INSTALL_COUNTDOWN_SECONDS, Math.ceil(initialLeftSecs)));
+                const renderMsg = function () {
+                    if (!statusText) return;
+                    if (secsLeft > 0) {
+                        statusText.innerHTML = '⏳ <strong>DodgeBro!</strong> Install වෙමින් පවතී... (' + secsLeft + 's)<br>Home Screen එකට add වෙන්න තත්පර ~20ක් යයි. එතකම් ඉවසලා ඉන්න — කිසිම දේකට බය වෙන්න එපා!';
+                    } else {
+                        if (spinner) spinner.classList.add('hidden');
+                        statusText.innerHTML = 'Home Screen එක check කරලා <strong>DodgeBro!</strong> icon එකෙන් open කරන්න.';
+                    }
+                };
+                clearCountdown();
+                renderMsg();
+                if (secsLeft > 0) {
+                    self.installTimer = global.setInterval(function () {
+                        secsLeft--;
+                        renderMsg();
+                        if (secsLeft <= 0) {
+                            clearCountdown();
+                        }
+                    }, 1000);
+                }
+            };
+
+            const showInstalledState = function () {
+                clearCountdown();
+                self.isInstallingApp = false;
+                earlyDeferredInstallPrompt = null;
+                if (installBtn) {
+                    installBtn.disabled = true;
+                    installBtn.classList.add('installing', 'hidden');
+                }
+                if (statusBox) statusBox.classList.remove('hidden');
+                if (spinner) spinner.classList.add('hidden');
+                if (statusText) {
+                    statusText.innerHTML = '✅ <strong>DodgeBro!</strong> Install වුණා! දැන් Home Screen එකට ගිහින් <strong>DodgeBro!</strong> icon එකෙන් open කරන්න.';
+                }
+            };
+
+            const revealInstallButton = function () {
+                if (!installBtn || self.isInstallingApp || isCooldownActive()) return;
+                // Fresh beforeinstallprompt means user uninstalled & revisited — clear old installed flag
+                removeRaw(INSTALL_DONE_KEY);
+                installBtn.disabled = false;
+                installBtn.classList.remove('installing', 'hidden');
+            };
+
+            // Check existing active 30s cooldown (even after browser tab refresh!)
+            if (isCooldownActive()) {
+                const elapsedMs = Date.now() - readStartedAt();
+                const remainingSecs = Math.max(0, INSTALL_COUNTDOWN_SECONDS - elapsedMs / 1000);
+                showInstallingState(remainingSecs);
+            } else {
+                let alreadyDone = false;
+                try { alreadyDone = global.localStorage.getItem(INSTALL_DONE_KEY) === '1'; } catch (err) {}
+                if (earlyDeferredInstallPrompt) {
+                    revealInstallButton();
+                } else if (alreadyDone) {
+                    showInstalledState();
+                }
+            }
+
+            earlyInstallPromptListener = function () {
+                // Only block if 30s cooldown is still active; ignore stale installed flag on fresh prompt
+                if (!isCooldownActive() && !self.isInstallingApp) {
+                    revealInstallButton();
+                }
+            };
+
+            earlyAppInstalledListener = function () {
+                saveRaw(INSTALL_DONE_KEY, '1');
+                showInstalledState();
+            };
+
+            if (installBtn) {
+                installBtn.addEventListener('click', function () {
+                    if (self.isInstallingApp || !earlyDeferredInstallPrompt || isCooldownActive()) {
+                        return;
+                    }
+                    self.isInstallingApp = true;
+                    installBtn.disabled = true;
+                    installBtn.classList.add('installing');
+
+                    const promptRef = earlyDeferredInstallPrompt;
+                    earlyDeferredInstallPrompt = null;
+
+                    let promptPromise;
+                    try {
+                        promptPromise = promptRef.prompt();
+                    } catch (err) {
+                        self.isInstallingApp = false;
+                        installBtn.classList.add('hidden');
+                        return;
+                    }
+
+                    Promise.resolve(promptPromise).then(function () {
+                        return promptRef.userChoice;
+                    }).then(function (choice) {
+                        if (choice && choice.outcome === 'accepted') {
+                            saveRaw(INSTALL_STARTED_KEY, String(Date.now()));
+                            showInstallingState(INSTALL_COUNTDOWN_SECONDS);
+                        } else {
+                            // Dismissed: reset guard and hide button until browser fires a fresh event
+                            self.isInstallingApp = false;
+                            installBtn.disabled = false;
+                            installBtn.classList.remove('installing');
+                            installBtn.classList.add('hidden');
+                        }
+                    }).catch(function () {
+                        self.isInstallingApp = false;
+                        installBtn.disabled = false;
+                        installBtn.classList.remove('installing');
+                        installBtn.classList.add('hidden');
+                    });
+                });
+            }
+        }
+
+        initFullscreenButton() {
+            if (!this.fullscreenBtn) return;
+            const doc = document;
+            const fsEnabled = Boolean(doc.fullscreenEnabled || doc.webkitFullscreenEnabled);
+            const rootEl = doc.documentElement;
+            const canRequest = typeof (rootEl.requestFullscreen || rootEl.webkitRequestFullscreen) === 'function';
+            if (!fsEnabled || !canRequest) {
+                this.fullscreenBtn.classList.add('hidden');
+                return;
+            }
+            this.fullscreenBtn.classList.remove('hidden');
+            const self = this;
+            const syncIcon = function () {
+                const isFs = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+                self.fullscreenBtn.textContent = isFs ? '🗗' : '⛶';
+                self.fullscreenBtn.setAttribute('aria-label', isFs ? 'Exit Fullscreen' : 'Fullscreen');
+            };
+            this.fullscreenBtn.addEventListener('click', function () {
+                try {
+                    const isFs = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+                    if (isFs) {
+                        const exitFn = doc.exitFullscreen || doc.webkitExitFullscreen;
+                        if (exitFn) exitFn.call(doc);
+                    } else {
+                        const reqFn = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
+                        const p = reqFn.call(rootEl);
+                        if (p && typeof p.catch === 'function') p.catch(function () {});
+                    }
+                } catch (err) {}
+            });
+            doc.addEventListener('fullscreenchange', syncIcon);
+            doc.addEventListener('webkitfullscreenchange', syncIcon);
+            syncIcon();
+        }
+
+        flushProgressIfDirty() {
+            if (this.progressDirty) {
+                this.progressDirty = false;
+                safeSetJSON(PROGRESS_KEY, this.progress);
+            }
+        }
+
         saveActiveRun() {
+            this.flushProgressIfDirty();
             if (this.state !== 'playing' && this.state !== 'paused') return;
             if (this.player.health <= 0) return;
             const badState = this.badBag ? this.badBag.exportState() : { bagKeys: [], lastKey: null };
@@ -665,6 +955,7 @@
             });
 
             global.addEventListener('keydown', function (e) {
+                if (self.installGateActive) return;
                 const code = e.code;
                 if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'Space') {
                     e.preventDefault();
@@ -776,6 +1067,9 @@
                 self.audio.toggleMute();
                 self.updateMuteUI();
             });
+
+            // Optional Fullscreen API toggle (auto-hidden on iPhone Safari / unsupported browsers)
+            this.initFullscreenButton();
 
             if (this.settingsBtn) {
                 this.settingsBtn.addEventListener('click', function () {
@@ -1647,6 +1941,7 @@
 
             this.highScores = createEmptyScores();
             this.progress = createDefaultProgress();
+            this.progressDirty = false;
             this.savedRun = null;
             this.score = 0;
             this.streak = 0;
@@ -1871,6 +2166,7 @@
             this.state = 'gameover';
             this.gameOverInputGuard = 0.45;
             this.pauseBtn.disabled = true;
+            this.flushProgressIfDirty();
             this.clearSavedRun();
 
             const currentBest = this.highScores[this.selectedMode] || 0;
@@ -1895,6 +2191,7 @@
         }
 
         spawnDustPuff(x, y) {
+            if (this.particles.length >= MAX_PARTICLES_PLAY) return;
             for (let i = 0; i < 6; i++) {
                 this.particles.push({
                     x: x + (Math.random() - 0.5) * 20,
@@ -1938,6 +2235,9 @@
         }
 
         spawnPopup(x, y, text, color) {
+            if (this.popups.length >= MAX_POPUPS) {
+                this.popups.shift();
+            }
             this.popups.push({
                 x: x,
                 y: y,
@@ -1949,7 +2249,9 @@
         }
 
         spawnBurst(x, y, color, count) {
-            for (let i = 0; i < count; i++) {
+            const room = Math.max(0, MAX_PARTICLES_PLAY - this.particles.length);
+            const n = Math.min(count, room);
+            for (let i = 0; i < n; i++) {
                 const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
                 const speed = 60 + Math.random() * 95;
                 this.particles.push({
@@ -2172,17 +2474,19 @@
                 this.endingTime += dt;
                 this.scrollOffset += 24 * dt;
                 this.endingConfettiTimer += dt;
-                if (this.endingConfettiTimer >= 0.45 && this.particles.length < 95) {
+                if (this.endingConfettiTimer >= 0.45 && this.particles.length < MAX_PARTICLES_ENDING) {
                     this.endingConfettiTimer = 0;
                     this.spawnEndingConfettiBurst(8);
                 }
-                for (let i = 0; i < this.particles.length; i++) {
+                for (let i = this.particles.length - 1; i >= 0; i--) {
                     const pt = this.particles[i];
                     pt.x += pt.vx * dt + Math.sin(this.animTime * 3 + i) * 18 * dt;
                     pt.y += pt.vy * dt;
                     pt.timer -= dt;
+                    if (pt.timer <= 0 || pt.y >= LOGICAL_HEIGHT + 30) {
+                        this.particles.splice(i, 1);
+                    }
                 }
-                this.particles = this.particles.filter(function (pt) { return pt.timer > 0 && pt.y < LOGICAL_HEIGHT + 30; });
                 return;
             }
 
@@ -2383,7 +2687,7 @@
                         this.checkStreakMilestone();
                         this.score += GOOD_POINTS;
                         this.progress.totalScore += GOOD_POINTS;
-                        safeSetJSON(PROGRESS_KEY, this.progress);
+                        this.progressDirty = true;
                         this.checkUnlocks();
                         this.updateProgressUI();
 
@@ -2394,10 +2698,9 @@
                             pickRandom(this.getLangPack().goodCallouts) + ' +' + formatNumber(GOOD_POINTS),
                             '#047857'
                         );
-                        this.spawnBurst(this.player.x + 8, this.player.y - 12, '#fbbf24', 14);
+                        this.spawnBurst(this.player.x + 8, this.player.y - 12, '#fbbf24', 12);
                         this.audio.playGoodCollect(this.streak);
                         q.x = -340;
-                        this.saveActiveRun();
                     } else if (!q.passedPlayer && q.x < this.player.x - 95) {
                         // Missed good: NO heart loss, NO streak penalty
                         q.passedPlayer = true;
@@ -2490,21 +2793,29 @@
             }
             this.player.inDanger = dangerDetected;
 
-            this.questions = this.questions.filter(function (q) { return q.x > -280; });
+            for (let i = this.questions.length - 1; i >= 0; i--) {
+                if (this.questions[i].x <= -280) {
+                    this.questions.splice(i, 1);
+                }
+            }
 
-            for (let i = 0; i < this.popups.length; i++) {
+            for (let i = this.popups.length - 1; i >= 0; i--) {
                 this.popups[i].y -= 48 * dt;
                 this.popups[i].timer -= dt;
+                if (this.popups[i].timer <= 0) {
+                    this.popups.splice(i, 1);
+                }
             }
-            this.popups = this.popups.filter(function (p) { return p.timer > 0; });
 
-            for (let i = 0; i < this.particles.length; i++) {
+            for (let i = this.particles.length - 1; i >= 0; i--) {
                 const pt = this.particles[i];
                 pt.x += pt.vx * dt;
                 pt.y += pt.vy * dt;
                 pt.timer -= dt;
+                if (pt.timer <= 0) {
+                    this.particles.splice(i, 1);
+                }
             }
-            this.particles = this.particles.filter(function (pt) { return pt.timer > 0; });
 
             this.updateHUD();
         }
@@ -2513,9 +2824,11 @@
             if (this.streak > 0 && this.streak % 5 === 0) {
                 this.streakGlowTimer = 0.7;
                 if (this.stageFrameEl) {
-                    this.stageFrameEl.classList.remove('streak-glow');
-                    void this.stageFrameEl.offsetWidth;
-                    this.stageFrameEl.classList.add('streak-glow');
+                    const el = this.stageFrameEl;
+                    el.classList.remove('streak-glow');
+                    global.requestAnimationFrame(function () {
+                        el.classList.add('streak-glow');
+                    });
                 }
                 this.showToast(this.getLangPack().streakToastPrefix + this.streak);
                 this.audio.playStreakMilestone();
@@ -2523,46 +2836,88 @@
         }
 
         updateHUD() {
+            const c = this.hudCache;
             const best = Math.max(this.highScores[this.selectedMode] || 0, this.score);
-            this.scoreEl.textContent = formatNumber(this.score);
-            this.highScoreEl.textContent = formatNumber(best);
-            this.comboEl.textContent = this.streak > 0 ? this.streak + ' 🔥' : '0';
-
-            let heartsStr = '';
-            for (let i = 0; i < this.player.maxHealth; i++) {
-                heartsStr += i < this.player.health
-                    ? '<span class="heart active">❤️</span>'
-                    : '<span class="heart lost">🤍</span>';
+            if (c.score !== this.score) {
+                c.score = this.score;
+                this.scoreEl.textContent = formatNumber(this.score);
             }
-            this.heartsEl.innerHTML = heartsStr;
+            if (c.best !== best) {
+                c.best = best;
+                this.highScoreEl.textContent = formatNumber(best);
+            }
+            if (c.combo !== this.streak) {
+                c.combo = this.streak;
+                this.comboEl.textContent = this.streak > 0 ? this.streak + ' 🔥' : '0';
+            }
+
+            const heartsKey = this.player.health + '/' + this.player.maxHealth;
+            if (c.hearts !== heartsKey) {
+                c.hearts = heartsKey;
+                let heartsStr = '';
+                for (let i = 0; i < this.player.maxHealth; i++) {
+                    heartsStr += i < this.player.health
+                        ? '<span class="heart active">❤️</span>'
+                        : '<span class="heart lost">🤍</span>';
+                }
+                this.heartsEl.innerHTML = heartsStr;
+            }
 
             const L = this.getLangPack();
+            let dodgeClass;
+            let dodgeWidth;
+            let dodgeLabel;
+            let duckCooling;
+            let duckText;
+            let readyFlash = false;
+
             if (this.player.isDucking) {
                 const pct = Math.max(0, (this.player.duckTimer / this.player.duckDuration) * 100);
-                this.dodgeBarEl.style.width = pct + '%';
-                this.dodgeBarEl.className = 'dodge-fill active';
-                this.dodgeLabelEl.textContent = L.dodgeActive;
-                this.duckBtn.classList.add('cooling');
-                this.duckBtn.textContent = L.btnDuckActive;
-                if (this.dodgeMeterEl) this.dodgeMeterEl.classList.remove('ready-flash');
+                dodgeWidth = pct.toFixed(1) + '%';
+                dodgeClass = 'dodge-fill active';
+                dodgeLabel = L.dodgeActive;
+                duckCooling = true;
+                duckText = L.btnDuckActive;
             } else if (this.player.duckCooldown > 0) {
                 const readyPct = Math.max(0, Math.min(100, (1 - this.player.duckCooldown / this.player.duckCooldownDuration) * 100));
                 const secsLeft = this.player.duckCooldown.toFixed(1);
-                this.dodgeBarEl.style.width = readyPct + '%';
-                this.dodgeBarEl.className = 'dodge-fill cooling';
-                this.dodgeLabelEl.textContent = L.dodgeCooling + ' ' + secsLeft + 's';
-                this.duckBtn.classList.add('cooling');
-                this.duckBtn.textContent = '⏳ ' + secsLeft + 's';
-                if (this.dodgeMeterEl) this.dodgeMeterEl.classList.remove('ready-flash');
+                dodgeWidth = readyPct.toFixed(1) + '%';
+                dodgeClass = 'dodge-fill cooling';
+                dodgeLabel = L.dodgeCooling + ' ' + secsLeft + 's';
+                duckCooling = true;
+                duckText = '⏳ ' + secsLeft + 's';
             } else {
-                this.dodgeBarEl.style.width = '100%';
-                this.dodgeBarEl.className = 'dodge-fill ready';
-                this.dodgeLabelEl.textContent = L.dodgeReady;
-                this.duckBtn.classList.remove('cooling');
-                this.duckBtn.textContent = L.btnDuckReady;
-                if (this.dodgeMeterEl) {
-                    this.dodgeMeterEl.classList.toggle('ready-flash', this.readyFlashTimer > 0);
-                }
+                dodgeWidth = '100%';
+                dodgeClass = 'dodge-fill ready';
+                dodgeLabel = L.dodgeReady;
+                duckCooling = false;
+                duckText = L.btnDuckReady;
+                readyFlash = this.readyFlashTimer > 0;
+            }
+
+            if (c.dodgeWidth !== dodgeWidth) {
+                c.dodgeWidth = dodgeWidth;
+                this.dodgeBarEl.style.width = dodgeWidth;
+            }
+            if (c.dodgeClass !== dodgeClass) {
+                c.dodgeClass = dodgeClass;
+                this.dodgeBarEl.className = dodgeClass;
+            }
+            if (c.dodgeLabel !== dodgeLabel) {
+                c.dodgeLabel = dodgeLabel;
+                this.dodgeLabelEl.textContent = dodgeLabel;
+            }
+            if (c.duckCooling !== duckCooling) {
+                c.duckCooling = duckCooling;
+                this.duckBtn.classList.toggle('cooling', duckCooling);
+            }
+            if (c.duckText !== duckText) {
+                c.duckText = duckText;
+                this.duckBtn.textContent = duckText;
+            }
+            if (this.dodgeMeterEl && c.readyFlash !== readyFlash) {
+                c.readyFlash = readyFlash;
+                this.dodgeMeterEl.classList.toggle('ready-flash', readyFlash);
             }
         }
 

@@ -1999,12 +1999,8 @@
         const whipY = tilt * (isFlying ? 92 : 72); // Whips smoothly during lane switches/banking
 
         ctx.save();
-        // Rich crimson gradient
-        const capeGrad = ctx.createLinearGradient(-12, -12, -62, 24);
-        capeGrad.addColorStop(0, '#dc2626');
-        capeGrad.addColorStop(0.55, '#b91c1c');
-        capeGrad.addColorStop(1, '#7f1d1d');
-        ctx.fillStyle = capeGrad;
+        // Crisp rich crimson fill (zero per-frame gradient allocation for Android Chrome smoothness)
+        ctx.fillStyle = '#c81e1e';
         ctx.strokeStyle = OUTLINE;
         ctx.lineWidth = 2.2;
 
@@ -2169,12 +2165,11 @@
             ctx.save();
             ctx.translate(-1, 2);
             ctx.rotate(0.24);
-            const suitGrad = ctx.createLinearGradient(-15, -14, 15, 14);
-            suitGrad.addColorStop(0, '#2563eb');
-            suitGrad.addColorStop(1, '#1e3a8a');
-            ctx.fillStyle = suitGrad;
+            ctx.fillStyle = '#1d4ed8';
             roundRectPath(ctx, -15, -14, 30, 26, 9);
             ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(147, 197, 253, 0.22)';
+            ctx.fillRect(-11, -11, 7, 16);
             // Gold belt
             ctx.fillStyle = '#fbbf24';
             ctx.fillRect(-14, 6, 28, 4.5);
@@ -2192,13 +2187,14 @@
             ctx.arc(0, 0, 15.5, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
 
-            // Soft blue-white phone glow onto face
-            const glow = ctx.createRadialGradient(14, 2, 2, 8, 2, 20);
-            glow.addColorStop(0, 'rgba(125, 211, 252, 0.58)');
-            glow.addColorStop(1, 'rgba(125, 211, 252, 0)');
-            ctx.fillStyle = glow;
+            // Soft blue-white phone glow onto face (zero per-frame radial gradient)
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.26)';
             ctx.beginPath();
-            ctx.arc(8, 1, 16, 0, Math.PI * 2);
+            ctx.arc(10, 2, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
+            ctx.beginPath();
+            ctx.arc(13, 2, 8, 0, Math.PI * 2);
             ctx.fill();
 
             // Styled dark hair + wind-swept curl
@@ -2311,16 +2307,14 @@
         ctx.arc(isHappy ? -24 : -21, isHappy ? -27 : 5 + flutter * 0.3, 4.2, 0, Math.PI * 2);
         ctx.fill();
 
-        // Heroic torso with shading, gold belt & custom lightning crest
-        const suitGrad = ctx.createLinearGradient(-16, -14, 16, 14);
-        suitGrad.addColorStop(0, '#2563eb');
-        suitGrad.addColorStop(0.55, '#1d4ed8');
-        suitGrad.addColorStop(1, '#1e3a8a');
-        ctx.fillStyle = suitGrad;
+        // Heroic torso with clean shading, gold belt & custom lightning crest
+        ctx.fillStyle = '#1d4ed8';
         ctx.strokeStyle = OUTLINE;
         ctx.lineWidth = 2.2;
         roundRectPath(ctx, -16, -14, 32, 28, 9);
         ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(147, 197, 253, 0.2)';
+        ctx.fillRect(-13, -11, 8, 16);
 
         // Subtle chest seam highlight
         ctx.strokeStyle = 'rgba(191, 219, 254, 0.38)';
@@ -2488,11 +2482,7 @@
         const whipY = (tilt || 0) * 60;
 
         ctx.save();
-        const hairGrad = ctx.createLinearGradient(-4, -36, -34, 18);
-        hairGrad.addColorStop(0, '#2c181d');
-        hairGrad.addColorStop(0.6, '#1f1216');
-        hairGrad.addColorStop(1, '#3b1d26');
-        ctx.fillStyle = hairGrad;
+        ctx.fillStyle = '#27161a';
         ctx.strokeStyle = OUTLINE;
         ctx.lineWidth = 2.0;
 
@@ -2621,13 +2611,14 @@
             ctx.arc(0, 0, 15.5, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
 
-            // Phone glow onto face
-            const glow = ctx.createRadialGradient(14, 2, 2, 8, 2, 20);
-            glow.addColorStop(0, 'rgba(125, 211, 252, 0.55)');
-            glow.addColorStop(1, 'rgba(125, 211, 252, 0)');
-            ctx.fillStyle = glow;
+            // Phone glow onto face (zero per-frame gradient)
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.24)';
             ctx.beginPath();
-            ctx.arc(8, 1, 16, 0, Math.PI * 2);
+            ctx.arc(10, 2, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.26)';
+            ctx.beginPath();
+            ctx.arc(13, 2, 8, 0, Math.PI * 2);
             ctx.fill();
 
             // Hair fringe & cute yellow hairpin
@@ -3065,13 +3056,14 @@
             ctx.arc(0, 0, 15.5, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
 
-            // Soft blue-white screen glow onto face
-            const glow = ctx.createRadialGradient(14, 2, 2, 8, 2, 20);
-            glow.addColorStop(0, 'rgba(125, 211, 252, 0.55)');
-            glow.addColorStop(1, 'rgba(125, 211, 252, 0)');
-            ctx.fillStyle = glow;
+            // Soft blue-white screen glow onto face (zero per-frame gradient)
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.24)';
             ctx.beginPath();
-            ctx.arc(8, 1, 16, 0, Math.PI * 2);
+            ctx.arc(10, 2, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.26)';
+            ctx.beginPath();
+            ctx.arc(13, 2, 8, 0, Math.PI * 2);
             ctx.fill();
 
             // Layered hair + warm highlight
@@ -3362,30 +3354,35 @@
             ctx.globalAlpha = Math.max(0, Math.min(1, q.fadeAlpha));
         }
         ctx.font = '700 16px ' + FONT_STACK;
-        const maxTextW = 240;
-        const lines = wrapSinhalaText(ctx, q.text, maxTextW);
-
-        let widestLine = 0;
-        for (let i = 0; i < lines.length; i++) {
-            const w = ctx.measureText(lines[i]).width;
-            if (w > widestLine) widestLine = w;
+        // Cache wrapped lines & measured bubble box once per text (avoids 60fps Sinhala shaping overhead)
+        if (q._cachedText !== q.text) {
+            const maxTextW = 240;
+            const measuredLines = wrapSinhalaText(ctx, q.text, maxTextW);
+            let widestLine = 0;
+            for (let i = 0; i < measuredLines.length; i++) {
+                const w = ctx.measureText(measuredLines[i]).width;
+                if (w > widestLine) widestLine = w;
+            }
+            q._cachedText = q.text;
+            q._cachedLines = measuredLines;
+            q._cachedBw = Math.max(150, Math.min(300, widestLine + 30 + 32));
+            q._cachedBh = measuredLines.length > 1 ? 58 : 44;
         }
-
+        const lines = q._cachedLines;
         const iconPad = 30;
-        const padX = 16;
-        const bw = Math.max(150, Math.min(300, widestLine + iconPad + padX * 2));
-        const bh = lines.length > 1 ? 58 : 44;
+        const bw = q._cachedBw;
+        const bh = q._cachedBh;
         const bx = q.x - bw / 2;
         const by = q.y - bh / 2;
 
         if (isGood) {
-            ctx.save();
-            ctx.shadowColor = 'rgba(16, 185, 129, 0.45)';
-            ctx.shadowBlur = 14;
+            // Zero-cost luminous halo (replaces slow shadowBlur = 14 on Android Chrome!)
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+            roundRectPath(ctx, bx - 5, by - 5, bw + 10, bh + 10, 20);
+            ctx.fill();
             ctx.fillStyle = '#fefce8';
             roundRectPath(ctx, bx - 2, by - 2, bw + 4, bh + 4, 18);
             ctx.fill();
-            ctx.restore();
         } else {
             ctx.fillStyle = 'rgba(127, 29, 29, 0.18)';
             roundRectPath(ctx, bx + 3, by + 4, bw, bh, 16);
