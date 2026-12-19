@@ -101,8 +101,8 @@
 
     function createDefaultSettings() {
         return {
-            musicVolume: 0.35,
-            sfxVolume: 0.7,
+            musicVolume: 0.7,
+            sfxVolume: 0.85,
             musicTrack: 'tea',
             bgTheme: 'home',
             language: 'si',
@@ -872,13 +872,46 @@
                     } else {
                         const reqFn = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
                         const p = reqFn.call(rootEl);
-                        if (p && typeof p.catch === 'function') p.catch(function () {});
+                        if (p && typeof p.catch === 'function') {
+                            p.then(function () {
+                                self.tryLockLandscape();
+                            }).catch(function () {});
+                        } else {
+                            self.tryLockLandscape();
+                        }
                     }
                 } catch (err) {}
             });
             doc.addEventListener('fullscreenchange', syncIcon);
             doc.addEventListener('webkitfullscreenchange', syncIcon);
             syncIcon();
+        }
+
+        tryLockLandscape() {
+            try {
+                if (global.screen && global.screen.orientation && typeof global.screen.orientation.lock === 'function') {
+                    const p = global.screen.orientation.lock('landscape');
+                    if (p && typeof p.catch === 'function') p.catch(function () {});
+                }
+            } catch (err) {}
+        }
+
+        isPortraitMobileBlocked() {
+            const isMobileUA = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+            const isSmallCoarse = Boolean(
+                global.matchMedia &&
+                global.matchMedia('(pointer: coarse)').matches &&
+                Math.min(global.screen.width, global.screen.height) <= 820
+            );
+            return (isMobileUA || isSmallCoarse) && (global.innerHeight > global.innerWidth);
+        }
+
+        checkOrientationPause() {
+            if (this.isPortraitMobileBlocked() && this.state === 'playing') {
+                this.state = 'paused';
+                this.saveActiveRun();
+                if (this.pauseOverlay) this.pauseOverlay.classList.remove('hidden');
+            }
         }
 
         flushProgressIfDirty() {
@@ -936,9 +969,18 @@
 
             global.addEventListener('resize', function () {
                 self.setupCanvas();
+                self.checkOrientationPause();
+                self.updateHUD();
                 if (self.creditsOpen && self.creditsPhase === 'scrolling' && !self.creditsPaused) {
                     self.measureCreditsBounds();
                 }
+            });
+            global.addEventListener('orientationchange', function () {
+                global.setTimeout(function () {
+                    self.setupCanvas();
+                    self.checkOrientationPause();
+                    self.updateHUD();
+                }, 120);
             });
 
             // Auto-save & pause background music when tab/app is hidden or closed
@@ -1995,6 +2037,8 @@
         }
 
         startGame() {
+            if (this.isPortraitMobileBlocked()) return;
+            this.tryLockLandscape();
             this.audio.unlock();
             this.clearSavedRun();
             this.initShuffleBags();
@@ -2070,6 +2114,8 @@
         }
 
         resumeSavedRun() {
+            if (this.isPortraitMobileBlocked()) return;
+            this.tryLockLandscape();
             const saved = loadSavedRun();
             if (!saved) {
                 this.startGame();
@@ -2156,6 +2202,8 @@
                 this.saveActiveRun();
                 this.pauseOverlay.classList.remove('hidden');
             } else if (this.state === 'paused') {
+                if (this.isPortraitMobileBlocked()) return;
+                this.tryLockLandscape();
                 this.state = 'playing';
                 this.pauseOverlay.classList.add('hidden');
                 this.lastTime = null;
@@ -2864,6 +2912,7 @@
             }
 
             const L = this.getLangPack();
+            const isNarrowLand = global.innerHeight <= 540 && global.innerWidth > global.innerHeight;
             let dodgeClass;
             let dodgeWidth;
             let dodgeLabel;
@@ -2875,7 +2924,7 @@
                 const pct = Math.max(0, (this.player.duckTimer / this.player.duckDuration) * 100);
                 dodgeWidth = pct.toFixed(1) + '%';
                 dodgeClass = 'dodge-fill active';
-                dodgeLabel = L.dodgeActive;
+                dodgeLabel = isNarrowLand ? 'Active!' : L.dodgeActive;
                 duckCooling = true;
                 duckText = L.btnDuckActive;
             } else if (this.player.duckCooldown > 0) {
@@ -2883,13 +2932,13 @@
                 const secsLeft = this.player.duckCooldown.toFixed(1);
                 dodgeWidth = readyPct.toFixed(1) + '%';
                 dodgeClass = 'dodge-fill cooling';
-                dodgeLabel = L.dodgeCooling + ' ' + secsLeft + 's';
+                dodgeLabel = isNarrowLand ? (secsLeft + 's') : (L.dodgeCooling + ' ' + secsLeft + 's');
                 duckCooling = true;
                 duckText = '⏳ ' + secsLeft + 's';
             } else {
                 dodgeWidth = '100%';
                 dodgeClass = 'dodge-fill ready';
-                dodgeLabel = L.dodgeReady;
+                dodgeLabel = isNarrowLand ? 'Shield ✓' : L.dodgeReady;
                 duckCooling = false;
                 duckText = L.btnDuckReady;
                 readyFlash = this.readyFlashTimer > 0;

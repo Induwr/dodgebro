@@ -2,19 +2,19 @@
     'use strict';
 
     // === Default Audio Levels (tweak here anytime) ===
-    const DEFAULT_MUSIC_VOLUME = 0.55;
-    const DEFAULT_SFX_VOLUME = 0.9;
+    const DEFAULT_MUSIC_VOLUME = 0.7;
+    const DEFAULT_SFX_VOLUME = 0.85;
     const DEFAULT_MUSIC_TRACK = 'tea'; // 'tea' | 'forest' | 'night' | 'off'
 
     // === Nature Ambience Mix Levels (routed through musicGain) ===
-    const FOREST_BIRD_VOLUME = 0.095;
-    const FOREST_BREEZE_VOLUME = 0.045;
-    const NIGHT_CRICKET_VOLUME = 0.06;
-    const NIGHT_OWL_VOLUME = 0.12;
+    const FOREST_BIRD_VOLUME = 0.11;
+    const FOREST_BREEZE_VOLUME = 0.05;
+    const NIGHT_CRICKET_VOLUME = 0.07;
+    const NIGHT_OWL_VOLUME = 0.14;
 
-    // Effective loudness boost (protected against clipping by DynamicsCompressorNode)
-    const MUSIC_BUS_BOOST = 1.45;
-    const SFX_BUS_BOOST = 1.65;
+    // Stronger effective loudness boost (~+4 to +6 dB, protected by clean compressor limiter)
+    const MUSIC_BUS_BOOST = 2.4;
+    const SFX_BUS_BOOST = 2.5;
 
     const MUTE_KEY = 'nandaQuestionsMutedV1';
 
@@ -93,20 +93,34 @@
                 this.musicGain = this.ctx.createGain();
                 this.sfxGain = this.ctx.createGain();
 
-                // Soft dynamics compressor prevents clipping while boosting mobile speaker loudness
+                // Gentle mid-range warmth EQ (500Hz–2.5kHz) so calm music cuts clearly on phone speakers
+                let musicOut = this.musicGain;
+                if (typeof this.ctx.createBiquadFilter === 'function') {
+                    this.musicWarmEQ = this.ctx.createBiquadFilter();
+                    this.musicWarmEQ.type = 'peaking';
+                    this.musicWarmEQ.frequency.setValueAtTime(1200, this.ctx.currentTime);
+                    this.musicWarmEQ.Q.setValueAtTime(0.85, this.ctx.currentTime);
+                    this.musicWarmEQ.gain.setValueAtTime(3.8, this.ctx.currentTime);
+                    this.musicGain.connect(this.musicWarmEQ);
+                    musicOut = this.musicWarmEQ;
+                } else {
+                    this.musicWarmEQ = null;
+                }
+
+                // Clean dynamics compressor limiter prevents crackle/clipping while boosting loudness
                 if (typeof this.ctx.createDynamicsCompressor === 'function') {
                     this.compressor = this.ctx.createDynamicsCompressor();
-                    this.compressor.threshold.setValueAtTime(-14, this.ctx.currentTime);
-                    this.compressor.knee.setValueAtTime(12, this.ctx.currentTime);
-                    this.compressor.ratio.setValueAtTime(6, this.ctx.currentTime);
-                    this.compressor.attack.setValueAtTime(0.005, this.ctx.currentTime);
-                    this.compressor.release.setValueAtTime(0.12, this.ctx.currentTime);
-                    this.musicGain.connect(this.compressor);
+                    this.compressor.threshold.setValueAtTime(-12, this.ctx.currentTime);
+                    this.compressor.knee.setValueAtTime(10, this.ctx.currentTime);
+                    this.compressor.ratio.setValueAtTime(8, this.ctx.currentTime);
+                    this.compressor.attack.setValueAtTime(0.004, this.ctx.currentTime);
+                    this.compressor.release.setValueAtTime(0.14, this.ctx.currentTime);
+                    musicOut.connect(this.compressor);
                     this.sfxGain.connect(this.compressor);
                     this.compressor.connect(this.masterGain);
                 } else {
                     this.compressor = null;
-                    this.musicGain.connect(this.masterGain);
+                    musicOut.connect(this.masterGain);
                     this.sfxGain.connect(this.masterGain);
                 }
                 this.masterGain.connect(this.ctx.destination);
@@ -634,14 +648,14 @@
                 if (beatInBar === 0) {
                     const chord = chords[Math.floor(step / 4) % chords.length];
                     for (let i = 0; i < chord.length; i++) {
-                        this.musicNote('sine', chord[i], 2.55, i === 0 ? 0.16 : 0.115, 1850, 0.09);
+                        this.musicNote('sine', chord[i], 2.55, i === 0 ? 0.19 : 0.14, 2100, 0.08);
                     }
-                    // Subtle warm triangle overtone on bass (audible on small phone speakers)
-                    this.musicNote('triangle', chord[0] * 0.5, 2.5, 0.11, 860, 0.08);
+                    // Warm triangle bass overtone clearly audible on phone speakers
+                    this.musicNote('triangle', chord[0] * 0.5, 2.5, 0.145, 980, 0.07);
                 }
                 const m = melody[step % melody.length];
                 if (m > 0) {
-                    this.musicNote('triangle', m, 0.85, 0.095, 2400, 0.03);
+                    this.musicNote('triangle', m, 0.85, 0.135, 2500, 0.025);
                 }
                 return 680;
             }
@@ -658,12 +672,12 @@
                 if (step % 4 === 0) {
                     const pad = pads[Math.floor(step / 4) % pads.length];
                     for (let i = 0; i < pad.length; i++) {
-                        this.musicNote('sine', pad[i], 4.2, 0.125, 1600, 0.55);
+                        this.musicNote('sine', pad[i], 4.2, 0.16, 1850, 0.45);
                     }
                 }
-                if (step % 2 === 1 && Math.random() < 0.72) {
+                if (step % 2 === 1 && Math.random() < 0.78) {
                     const note = pentatonic[Math.floor(Math.random() * pentatonic.length)];
-                    this.musicNote('sine', note, 1.9, 0.085, 2800, 0.03);
+                    this.musicNote('sine', note, 1.9, 0.125, 2600, 0.03);
                 }
                 return 950;
             }
@@ -679,11 +693,11 @@
                 ];
                 if (step % 4 === 0) {
                     const b = basses[Math.floor(step / 4) % basses.length];
-                    this.musicNote('sine', b, 3.3, 0.19, 900, 0.45);
-                    this.musicNote('triangle', b * 1.5, 3.2, 0.085, 1150, 0.5);
+                    this.musicNote('sine', b, 3.3, 0.22, 1050, 0.4);
+                    this.musicNote('triangle', b * 1.5, 3.2, 0.115, 1450, 0.42);
                 }
                 const n = arp[step % arp.length];
-                this.musicNote('sine', n, 1.55, 0.105, 2200, 0.04);
+                this.musicNote('sine', n, 1.55, 0.145, 2400, 0.035);
                 return 740;
             }
 
