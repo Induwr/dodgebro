@@ -324,10 +324,10 @@
                         <div class="setting-row">
                             <div class="setting-label-row">
                                 <label for="slider-music">🎵 Music Volume</label>
-                                <span id="val-music-vol" class="setting-val">35%</span>
+                                <span id="val-music-vol" class="setting-val">70%</span>
                             </div>
                             <div class="slider-control">
-                                <input id="slider-music" type="range" min="0" max="100" step="1" value="35">
+                                <input id="slider-music" type="range" min="0" max="100" step="1" value="70">
                                 <button id="btn-music-mute" type="button" class="mini-toggle-btn" aria-label="Mute Music">🎵</button>
                             </div>
                         </div>
@@ -335,10 +335,10 @@
                         <div class="setting-row">
                             <div class="setting-label-row">
                                 <label for="slider-sfx">🔊 SFX Volume</label>
-                                <span id="val-sfx-vol" class="setting-val">70%</span>
+                                <span id="val-sfx-vol" class="setting-val">85%</span>
                             </div>
                             <div class="slider-control">
-                                <input id="slider-sfx" type="range" min="0" max="100" step="1" value="70">
+                                <input id="slider-sfx" type="range" min="0" max="100" step="1" value="85">
                                 <button id="btn-sfx-mute" type="button" class="mini-toggle-btn" aria-label="Mute SFX">🔊</button>
                             </div>
                         </div>
@@ -499,6 +499,16 @@
             <kbd>↑/↓</kbd> · <kbd>W/S</kbd> Lane · <kbd>Space</kbd> Shield (10s) · <span class="legend-bad">● රතු = -1,000 / -1❤️</span> · <span class="legend-good">● කොළ = +1,000</span>
         </footer>
     </main>
+
+    <!-- Portrait Rotate Overlay (shown ONLY on mobile portrait; Install Gate sits above at z-index 9999) -->
+    <div id="overlay-rotate" class="rotate-overlay" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+        <div class="rotate-card">
+            <div class="rotate-icon" aria-hidden="true">📱</div>
+            <div class="rotate-arrows" aria-hidden="true">🔄</div>
+            <h2 id="rotate-title">Phone එක හරස් අතට (Landscape) හරවන්න!</h2>
+            <p>Rotate your phone to landscape to play.</p>
+        </div>
+    </div>
 
     <!-- Mobile-Only PWA Install Gate (shown only on mobile browsers when !ALLOW_MOBILE_BROWSER_PLAY && !isStandalone) -->
     <div id="overlay-install-gate" class="install-gate hidden" role="dialog" aria-modal="true" aria-labelledby="install-gate-title">
