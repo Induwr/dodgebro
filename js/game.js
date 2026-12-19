@@ -222,6 +222,7 @@
             this.muteBtn = document.getElementById('btn-mute');
             this.pauseBtn = document.getElementById('btn-pause');
             this.settingsBtn = document.getElementById('btn-settings');
+            this.modalSettingsBtns = Array.prototype.slice.call(document.querySelectorAll('.btn-open-settings'));
 
             // Settings modal elements
             this.settingsOverlay = document.getElementById('overlay-settings');
@@ -1115,6 +1116,12 @@
 
             if (this.settingsBtn) {
                 this.settingsBtn.addEventListener('click', function () {
+                    self.audio.unlock();
+                    self.openSettings();
+                });
+            }
+            for (let i = 0; i < this.modalSettingsBtns.length; i++) {
+                this.modalSettingsBtns[i].addEventListener('click', function () {
                     self.audio.unlock();
                     self.openSettings();
                 });
@@ -2212,6 +2219,11 @@
 
         endGame() {
             this.state = 'gameover';
+            this.shakeTimer = 0;
+            this.shakeStrength = 0;
+            this.rushActive = false;
+            if (this.rushBannerEl) this.rushBannerEl.classList.add('hidden');
+            if (this.stageFrameEl) this.stageFrameEl.classList.remove('rush-active', 'streak-glow');
             this.gameOverInputGuard = 0.45;
             this.pauseBtn.disabled = true;
             this.flushProgressIfDirty();
@@ -2977,7 +2989,7 @@
             const allSpeakers = ['auntie', 'couple', 'friend'];
 
             ctx.save();
-            if (this.shakeTimer > 0) {
+            if (this.state === 'playing' && this.shakeTimer > 0) {
                 const sx = (Math.random() - 0.5) * this.shakeStrength * 2;
                 const sy = (Math.random() - 0.5) * this.shakeStrength * 2;
                 ctx.translate(sx, sy);
@@ -3021,7 +3033,7 @@
                 } else if (q.kind === 'powerup') {
                     R.drawPowerupBubble(ctx, q, this.animTime);
                 } else {
-                    R.drawSpeechBubble(ctx, q, showSpeakerTag);
+                    R.drawSpeechBubble(ctx, q, showSpeakerTag, this.animTime);
                 }
             }
 

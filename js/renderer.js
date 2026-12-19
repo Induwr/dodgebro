@@ -3346,8 +3346,11 @@
         ctx.restore();
     }
 
-    function drawSpeechBubble(ctx, q, showSpeakerTag) {
+    function drawSpeechBubble(ctx, q, showSpeakerTag, time) {
         const isGood = q.kind === 'good';
+        const t = time || 0;
+        const phase = (t * 0.65 + (q.id || 0) * 0.17) % 1;
+        const pulse = 0.5 + 0.5 * Math.sin(t * 5.2 + (q.id || 0));
 
         ctx.save();
         if (typeof q.fadeAlpha === 'number') {
@@ -3375,35 +3378,58 @@
         const bx = q.x - bw / 2;
         const by = q.y - bh / 2;
 
+        // Subtle animated outer ring pulse (zero shadowBlur / filter for smooth Android Chrome)
         if (isGood) {
-            // Zero-cost luminous halo (replaces slow shadowBlur = 14 on Android Chrome!)
-            ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
-            roundRectPath(ctx, bx - 5, by - 5, bw + 10, bh + 10, 20);
+            const outerAlpha = (0.16 + pulse * 0.16).toFixed(2);
+            ctx.fillStyle = 'rgba(16, 185, 129, ' + outerAlpha + ')';
+            roundRectPath(ctx, bx - 5.5, by - 5.5, bw + 11, bh + 11, 21);
             ctx.fill();
             ctx.fillStyle = '#fefce8';
             roundRectPath(ctx, bx - 2, by - 2, bw + 4, bh + 4, 18);
             ctx.fill();
         } else {
-            ctx.fillStyle = 'rgba(127, 29, 29, 0.18)';
-            roundRectPath(ctx, bx + 3, by + 4, bw, bh, 16);
+            const badAlpha = (0.11 + pulse * 0.14).toFixed(2);
+            ctx.fillStyle = 'rgba(239, 68, 68, ' + badAlpha + ')';
+            roundRectPath(ctx, bx - 4, by - 4, bw + 8, bh + 8, 19);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(127, 29, 29, 0.16)';
+            roundRectPath(ctx, bx + 2.5, by + 3.5, bw, bh, 16);
             ctx.fill();
         }
 
+        // Smooth phase-shifted same-color gradient border
+        const gx0 = bx - bw * (0.4 + phase * 0.6);
+        const gx1 = bx + bw * (1.4 - phase * 0.6);
+        const borderGrad = ctx.createLinearGradient(gx0, by, gx1, by + bh);
+        if (isGood) {
+            borderGrad.addColorStop(0, '#047857');
+            borderGrad.addColorStop(0.28, '#10b981');
+            borderGrad.addColorStop(0.5, '#86efac');
+            borderGrad.addColorStop(0.75, '#10b981');
+            borderGrad.addColorStop(1, '#047857');
+        } else {
+            borderGrad.addColorStop(0, '#991b1b');
+            borderGrad.addColorStop(0.28, '#ef4444');
+            borderGrad.addColorStop(0.5, '#fb7185');
+            borderGrad.addColorStop(0.75, '#ef4444');
+            borderGrad.addColorStop(1, '#991b1b');
+        }
+
         ctx.fillStyle = isGood ? '#ecfdf5' : '#fff1f2';
-        ctx.strokeStyle = isGood ? '#059669' : '#dc2626';
-        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = borderGrad;
+        ctx.lineWidth = 3.8;
         roundRectPath(ctx, bx, by, bw, bh, 16);
         ctx.fill();
         ctx.stroke();
 
         if (isGood) {
-            ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
-            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.68)';
+            ctx.lineWidth = 1.4;
             roundRectPath(ctx, bx + 3.5, by + 3.5, bw - 7, bh - 7, 13);
             ctx.stroke();
         }
 
-        // Tail toward right (speaker side)
+        // Tail toward right (speaker side) using same shimmering border gradient
         ctx.fillStyle = isGood ? '#ecfdf5' : '#fff1f2';
         ctx.beginPath();
         ctx.moveTo(bx + bw - 22, by + bh - 2);
@@ -3411,8 +3437,8 @@
         ctx.lineTo(bx + bw - 10, by + bh - 2);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = isGood ? '#059669' : '#dc2626';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = borderGrad;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.moveTo(bx + bw - 22, by + bh - 1);
         ctx.lineTo(bx + bw - 6, by + bh + 9);
@@ -3641,14 +3667,44 @@
 
     function drawPowerupBubble(ctx, q, time) {
         const kind = q.powerupKind; // 'heal' | 'shield' | 'battery'
-        const bob = Math.sin((time || 0) * 5.5 + (q.id || 0)) * 4;
+        const t = time || 0;
+        const bob = Math.sin(t * 5.5 + (q.id || 0)) * 4;
+        const pulse = 0.5 + 0.5 * Math.sin(t * 6.0 + (q.id || 0));
+        const shift = (t * 0.8 + (q.id || 0) * 0.21) % 1;
         const x = q.x;
         const y = q.y + bob;
 
         const palettes = {
-            heal: { ring: '#f43f5e', halo: 'rgba(251, 113, 133, 0.25)', bg: '#fff1f2', icon: '🍵', tag: '+1 ❤️' },
-            shield: { ring: '#06b6d4', halo: 'rgba(34, 211, 238, 0.28)', bg: '#ecfeff', icon: '🛡️', tag: '1-HIT' },
-            battery: { ring: '#eab308', halo: 'rgba(250, 204, 21, 0.28)', bg: '#fefce8', icon: '⚡', tag: '100%' }
+            heal: {
+                ring: '#f43f5e',
+                haloRGB: '244, 63, 94',
+                bg: '#fff1f2',
+                icon: '🍵',
+                tag: '+1 ❤️',
+                rainbow: true,
+                stops: ['#ef4444', '#f59e0b', '#facc15', '#22c55e', '#06b6d4', '#6366f1', '#ec4899', '#ef4444'],
+                sparkle: '#fde047'
+            },
+            shield: {
+                ring: '#06b6d4',
+                haloRGB: '34, 211, 238',
+                bg: '#ecfeff',
+                icon: '🛡️',
+                tag: '1-HIT',
+                rainbow: false,
+                stops: ['#0284c7', '#06b6d4', '#5eead4', '#06b6d4', '#0284c7'],
+                sparkle: '#67e8f9'
+            },
+            battery: {
+                ring: '#eab308',
+                haloRGB: '250, 204, 21',
+                bg: '#fefce8',
+                icon: '⚡',
+                tag: '100%',
+                rainbow: false,
+                stops: ['#d97706', '#eab308', '#fef08a', '#eab308', '#d97706'],
+                sparkle: '#fde047'
+            }
         };
         const pal = palettes[kind] || palettes.battery;
 
@@ -3656,24 +3712,39 @@
         if (typeof q.fadeAlpha === 'number') {
             ctx.globalAlpha = Math.max(0, Math.min(1, q.fadeAlpha));
         }
-        // Soft outer luminous halo (plain circle — zero shadowBlur for Intel HD 4000)
-        ctx.fillStyle = pal.halo;
-        ctx.beginPath();
-        ctx.arc(x - 42, y, 30, 0, Math.PI * 2);
-        ctx.fill();
 
-        // Pill card holding orb icon + short label
+        // Cache pill width once per label
         ctx.font = '800 14px ' + FONT_STACK;
         const labelText = q.label || pal.tag;
-        const tw = ctx.measureText(labelText).width;
-        const bw = Math.max(122, Math.min(200, tw + 60));
+        if (q._cachedLabel !== labelText) {
+            q._cachedLabel = labelText;
+            q._cachedPw = Math.max(122, Math.min(200, ctx.measureText(labelText).width + 60));
+        }
+        const bw = q._cachedPw;
         const bh = 44;
         const bx = x - bw / 2;
         const by = y - bh / 2;
 
+        // Soft pulsing outer halo (plain rounded rect + circle — zero shadowBlur)
+        ctx.fillStyle = 'rgba(' + pal.haloRGB + ', ' + (0.14 + pulse * 0.14).toFixed(2) + ')';
+        roundRectPath(ctx, bx - 5, by - 5, bw + 10, bh + 10, 26);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(bx + 22, y, 27 + pulse * 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Phase-shifted animated border gradient (rainbow for +1 Heart, same-color shimmer for others)
+        const gx0 = bx - bw * (0.45 + shift * 0.6);
+        const gx1 = bx + bw * (1.45 - shift * 0.6);
+        const borderGrad = ctx.createLinearGradient(gx0, by, gx1, by + bh);
+        const stopCount = pal.stops.length;
+        for (let i = 0; i < stopCount; i++) {
+            borderGrad.addColorStop(i / (stopCount - 1), pal.stops[i]);
+        }
+
         ctx.fillStyle = pal.bg;
-        ctx.strokeStyle = pal.ring;
-        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = borderGrad;
+        ctx.lineWidth = pal.rainbow ? 4.2 : 3.8;
         roundRectPath(ctx, bx, by, bw, bh, 22);
         ctx.fill();
         ctx.stroke();
@@ -3688,10 +3759,19 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(pal.icon, bx + 22, y + 1);
 
-        // Label text
+        // Label text (crisp dark ink on all themes including Beach & Night)
         ctx.fillStyle = '#1e293b';
         ctx.font = '800 14px ' + FONT_STACK;
         ctx.fillText(labelText, bx + 42 + (bw - 50) / 2, y + 1, bw - 54);
+
+        // 2 tiny lightweight animated sparkle dots (zero blur)
+        const spAlpha = 0.55 + 0.45 * Math.sin(t * 9 + (q.id || 0));
+        ctx.fillStyle = pal.sparkle;
+        ctx.globalAlpha = spAlpha * (typeof q.fadeAlpha === 'number' ? q.fadeAlpha : 1);
+        ctx.beginPath();
+        ctx.arc(bx + bw - 6, by + 2 + Math.sin(t * 7) * 1.5, 3.1, 0, Math.PI * 2);
+        ctx.arc(bx + 8, by + bh - 2 - Math.cos(t * 6.5) * 1.5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
     }
 
