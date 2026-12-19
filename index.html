@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="si" translate="no" class="notranslate">
+<head>
+    <meta charset="UTF-8">
+    <meta name="google" content="notranslate">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#9d174d">
+    <meta name="description" content="බේරියන්! — ප්‍රශ්න වලින් බේරෙන්න! Dodge the Drama — Funny Sri Lankan HTML5 dodge game with 4 modes, 120 questions, power-ups & offline PWA.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="බේරියන්! • DodgeBro!">
+    <meta property="og:description" content="ප්‍රශ්න වලින් බේරෙන්න! Dodge the Drama — 4 modes, 120 Sinhala/English questions & power-ups. Can you beat my score?">
+    <meta property="og:image" content="icons/og-preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="බේරියන්! • DodgeBro! — ප්‍රශ්න වලින් බේරෙන්න">
+    <meta name="twitter:card" content="summary_large_image">
+    <title>බේරියන්! — ප්‍රශ්න වලින් බේරෙන්න</title>
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="stylesheet" href="css/style.css">
+    <script>
+        (function () {
+            var isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+            if (location.protocol === 'https:' || isLocal) {
+                var manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = 'manifest.json';
+                document.head.appendChild(manifestLink);
+            }
+        })();
+    </script>
+</head>
+<body>
+    <!-- Shared hidden Inline SVG defs & luxury I.$.I vector monogram crest -->
+    <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;overflow:hidden;pointer-events:none;">
+        <defs>
+            <linearGradient id="isiGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fff2b2"/>
+                <stop offset="35%" stop-color="#f3c65f"/>
+                <stop offset="68%" stop-color="#c9932e"/>
+                <stop offset="100%" stop-color="#fbe08a"/>
+            </linearGradient>
+            <linearGradient id="isiBgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#241e18"/>
+                <stop offset="100%" stop-color="#0e0b09"/>
+            </linearGradient>
+            <linearGradient id="isiSheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#fff2b2" stop-opacity="0"/>
+                <stop offset="50%" stop-color="#fff8d6" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#fff2b2" stop-opacity="0"/>
+            </linearGradient>
+            <clipPath id="isiBadgeClip">
+                <rect x="6" y="6" width="208" height="84" rx="18"/>
+            </clipPath>
+            <symbol id="isi-monogram" viewBox="0 0 220 96">
+                <!-- Obsidian crest & gold outer border -->
+                <rect x="4" y="4" width="212" height="88" rx="20" fill="url(#isiBgGrad)" stroke="url(#isiGoldGrad)" stroke-width="2.6"/>
+                <!-- Subtle inner hairline border -->
+                <rect x="11" y="11" width="198" height="74" rx="14" fill="none" stroke="url(#isiGoldGrad)" stroke-opacity="0.30" stroke-width="1"/>
+                <!-- Top & bottom micro center diamonds -->
+                <path d="M110 7 L114 11 L110 15 L106 11 Z" fill="url(#isiGoldGrad)"/>
+                <path d="M110 81 L114 85 L110 89 L106 85 Z" fill="url(#isiGoldGrad)"/>
+                <!-- Left serifed vector I (centered at x=52) -->
+                <path d="M40 26 H64 V31 H55.5 V65 H64 V70 H40 V65 H48.5 V31 H40 Z" fill="url(#isiGoldGrad)"/>
+                <!-- Right serifed vector I (centered at x=168) -->
+                <path d="M156 26 H180 V31 H171.5 V65 H180 V70 H156 V65 H164.5 V31 H156 Z" fill="url(#isiGoldGrad)"/>
+                <!-- Baseline diamond dots -->
+                <path d="M77 61 L82 66 L77 71 L72 66 Z" fill="url(#isiGoldGrad)"/>
+                <path d="M143 61 L148 66 L143 71 L138 66 Z" fill="url(#isiGoldGrad)"/>
+                <!-- Interwoven center vector $ monogram -->
+                <rect x="107.5" y="19" width="5" height="58" rx="2.5" fill="url(#isiGoldGrad)"/>
+                <path d="M 124 35 C 124 24, 96 24, 96 36 C 96 46, 124 50, 124 60 C 124 72, 96 72, 96 61" fill="none" stroke="#18130f" stroke-width="11" stroke-linecap="round"/>
+                <path d="M 124 35 C 124 24, 96 24, 96 36 C 96 46, 124 50, 124 60 C 124 72, 96 72, 96 61" fill="none" stroke="url(#isiGoldGrad)" stroke-width="6.5" stroke-linecap="round"/>
+            </symbol>
+        </defs>
+    </svg>
+
+    <main class="app-shell">
+        <header class="top-bar">
+            <div class="title-wrap">
+                <div class="title-stack">
+                    <h1>බේරියන්!</h1>
+                    <span id="hud-mode-subtitle" class="mode-subtitle">ප්‍රශ්න වලින් බේරෙන්න</span>
+                </div>
+                <span id="hud-stage" class="stage-pill">තේ වෙලාව 🍵</span>
+            </div>
+            <div class="top-actions">
+                <button id="btn-pause" type="button" class="icon-btn" aria-label="Pause" disabled>⏸</button>
+                <button id="btn-mute" type="button" class="icon-btn" aria-label="ශබ්දය නවත්තන්න">🔊</button>
+                <button id="btn-settings" type="button" class="icon-btn" aria-label="Settings">⚙️</button>
+            </div>
+        </header>
+
+        <!-- Slim Top Cumulative Progress Bar (100,000 Hero / 200,000 +1 Heart) -->
+        <section class="progress-bar-wrap" aria-label="මුළු ලකුණු ප්‍රගතිය">
+            <div class="progress-meta">
+                <span class="progress-total">මුළු ලකුණු: <strong id="progress-total-score">0</strong></span>
+                <div class="milestones">
+                    <span id="milestone-hero" class="milestone">🔒 100,000 සුපිරි වීරයා</span>
+                    <span id="milestone-heart" class="milestone">🔒 200,000 +1 හදවත</span>
+                </div>
+            </div>
+            <div class="progress-track">
+                <div id="progress-bar-fill" class="progress-fill"></div>
+                <span class="progress-tick" style="left: 50%;" aria-hidden="true"></span>
+            </div>
+        </section>
+
+        <section class="hud-strip" aria-label="ක්‍රීඩා තොරතුරු">
+            <div class="hud-card">
+                <span class="hud-label">වටයේ ලකුණු</span>
+                <strong id="hud-score">0</strong>
+            </div>
+            <div class="hud-card">
+                <span class="hud-label">Streak</span>
+                <strong id="hud-combo">0</strong>
+            </div>
+            <div class="hud-card">
+                <span class="hud-label">හොඳම</span>
+                <strong id="hud-high-score">0</strong>
+            </div>
+            <div class="hud-card hearts-card">
+                <span class="hud-label">සිතේ ඉවසීම</span>
+                <div id="hud-hearts" class="hearts" aria-label="Hearts">
+                    <span class="heart active">❤️</span>
+                    <span class="heart active">❤️</span>
+                    <span class="heart active">❤️</span>
+                </div>
+            </div>
+        </section>
+
+        <div class="dodge-meter" aria-live="polite">
+            <div class="dodge-track">
+                <div id="dodge-bar-fill" class="dodge-fill ready"></div>
+            </div>
+            <span id="dodge-bar-label" class="dodge-label">Dodge සූදානම්! (Space)</span>
+        </div>
+
+        <section class="stage-frame">
+            <canvas id="game-canvas" width="960" height="540" aria-label="නැන්දාගේ ප්‍රශ්නවලින් බේරෙන්න ක්‍රීඩා පිටිය"></canvas>
+
+            <!-- Family Rush Animated Top Banner -->
+            <div id="rush-banner" class="rush-banner hidden" aria-live="polite">⚡ නෑගම් රශ්!</div>
+
+            <!-- Celebratory Unlock Toast -->
+            <div id="unlock-toast" class="unlock-toast hidden" role="status" aria-live="polite"></div>
+
+            <!-- Start Menu Overlay -->
+            <div id="overlay-menu" class="overlay">
+                <div class="modal-card menu-card">
+                    <button id="btn-continue" type="button" class="continue-btn hidden">
+                        ▶ දිගටම කරන්න (Continue) <span id="continue-meta" class="continue-meta"></span>
+                    </button>
+
+                    <div class="mode-grid" role="group" aria-label="Game Modes">
+                        <button type="button" class="mode-btn active" data-mode="auntie" aria-pressed="true">
+                            <span class="mode-emoji">👵</span>
+                            <span class="mode-name">නැන්දම්මා අහන ප්‍රශ්න</span>
+                            <span class="mode-tag">තේ වෙලාව 🍵</span>
+                        </button>
+                        <button type="button" class="mode-btn" data-mode="couple" aria-pressed="false">
+                            <span class="mode-emoji">💕</span>
+                            <span class="mode-name">ආදර ජෝඩු ප්‍රශ්න</span>
+                            <span class="mode-tag">චැට් වෙලාව 💬</span>
+                        </button>
+                        <button type="button" class="mode-btn" data-mode="friend" aria-pressed="false">
+                            <span class="mode-emoji">😎</span>
+                            <span class="mode-name">යාළුවා අහන ප්‍රශ්න</span>
+                            <span class="mode-tag">ආතල් වෙලාව 😎</span>
+                        </button>
+                        <button type="button" class="mode-btn" data-mode="all" aria-pressed="false">
+                            <span class="mode-emoji">🎲</span>
+                            <span class="mode-name">ඔක්කොම එකට</span>
+                            <span class="mode-tag">මිශ්‍ර වටය 🎲 (120)</span>
+                        </button>
+                    </div>
+
+                    <div class="compact-char-grid" role="group" aria-label="Avatar Selection">
+                        <button type="button" class="char-card compact active" data-avatar="default" aria-pressed="true">
+                            <canvas class="char-preview-canvas" width="96" height="72" data-preview-avatar="default"></canvas>
+                            <span class="char-card-name" data-char-label="default">ඩොජ් බෝයි</span>
+                            <span class="char-card-status" data-char-status="default">තෝරාගෙන ඇත ✓</span>
+                        </button>
+                        <button type="button" class="char-card compact" data-avatar="girl" aria-pressed="false">
+                            <canvas class="char-preview-canvas" width="96" height="72" data-preview-avatar="girl"></canvas>
+                            <span class="char-card-name" data-char-label="girl">ඩොජ් ගර්ල්</span>
+                            <span class="char-card-status" data-char-status="girl">තෝරන්න</span>
+                        </button>
+                        <button type="button" class="char-card compact locked" data-avatar="capeHero" aria-pressed="false">
+                            <canvas class="char-preview-canvas" width="96" height="72" data-preview-avatar="capeHero"></canvas>
+                            <span class="char-card-lock" data-hero-lock>🔒</span>
+                            <span class="char-card-name" data-char-label="capeHero">සුපිරි වීරයා</span>
+                            <span class="char-card-status" data-char-status="capeHero">🔒 100,000</span>
+                        </button>
+                    </div>
+
+                    <ul class="tips-list">
+                        <li><span class="dot green-dot"></span> <strong>කොළ ප්‍රශ්න (★)</strong> → ඒ lane එකේම කෙළින් ඉන්න: <strong>+1,000</strong>!</li>
+                        <li><span class="dot red-dot"></span> <strong>රතු ප්‍රශ්න (!)</strong> → වැදුණොත් <strong>-1,000</strong> සහ <strong>-1 ❤️</strong>! Lane මාරු / <kbd>Space</kbd> Phone බලන්න (10s recharge).</li>
+                        <li>🎯 <strong>100,000</strong> = සුපිරි වීරයා · <strong>200,000</strong> = +1 හදවත · Auto-save &amp; Continue තියෙනවා!</li>
+                    </ul>
+
+                    <div class="menu-actions">
+                        <button id="btn-start" type="button" class="primary-btn">සෙල්ලම් කරමු! ▶</button>
+                        <button type="button" class="link-reset-btn btn-reset-open">මුල ඉඳලාම Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pause Overlay -->
+            <div id="overlay-pause" class="overlay hidden">
+                <div class="modal-card compact">
+                    <h2>තේ බොන්න නැවතුණා ☕</h2>
+                    <p class="subtitle">Progress auto-save වෙලා තියෙනවා.</p>
+                    <div class="pause-actions">
+                        <button id="btn-resume" type="button" class="primary-btn">දිගටම Play කරන්න</button>
+                        <button id="btn-save-exit" type="button" class="secondary-btn">Save කරලා Exit වෙන්න</button>
+                        <button id="btn-new-run" type="button" class="secondary-btn">අලුත් වටයක් (New Run)</button>
+                        <button type="button" class="link-reset-btn btn-reset-open">මුල ඉඳලාම Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Over Overlay -->
+            <div id="overlay-gameover" class="overlay hidden">
+                <div class="modal-card">
+                    <div id="new-record-badge" class="record-badge hidden">🏆 අලුත් වාර්තාවක්!</div>
+                    <h2>අහුවුණා බන්! 😅</h2>
+                    <p id="final-quip" class="subtitle"></p>
+                    <div class="stats-grid four-col">
+                        <div class="stat-box">
+                            <span>ලකුණු</span>
+                            <strong id="final-score">0</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span>හොඳම</span>
+                            <strong id="final-best">0</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span>බේරුණා</span>
+                            <strong id="final-dodged">0</strong>
+                        </div>
+                        <div class="stat-box">
+                            <span>කොළ ★</span>
+                            <strong id="final-collected">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="compact-char-grid" role="group" aria-label="Avatar Selection">
+                        <button type="button" class="char-card compact active" data-avatar="default" aria-pressed="true">
+                            <canvas class="char-preview-canvas" width="96" height="72" data-preview-avatar="default"></canvas>
+                            <span class="char-card-name" data-char-label="default">ඩොජ් බෝයි</span>
+                            <span class="char-card-status" data-char-status="default">තෝරාගෙන ඇත ✓</span>
+                        </button>
+                        <button type="button" class="char-card compact" data-avatar="girl" aria-pressed="false">
+                            <canvas class="char-preview-canvas" width="96" height="72" data-preview-avatar="girl"></canvas>
+                            <span class="char-card-name" data-char-label="girl">ඩොජ් ගර්ල්</span>
+                            <span class="char-card-status" data-char-status="girl">තෝරන්න</span>
+                        </button>
+                        <button type="button" class="char-card compact locked" data-avatar="capeHero" aria-pressed="false">
+                            <canvas class="char-preview-canvas" width="96" height="72" data-preview-avatar="capeHero"></canvas>
+                            <span class="char-card-lock" data-hero-lock>🔒</span>
+                            <span class="char-card-name" data-char-label="capeHero">සුපිරි වීරයා</span>
+                            <span class="char-card-status" data-char-status="capeHero">🔒 100,000</span>
+                        </button>
+                    </div>
+
+                    <div class="gameover-actions">
+                        <button id="btn-open-share" type="button" class="share-cta-btn">📲 යාළුවන්ට Challenge කරන්න!</button>
+                        <button id="btn-restart" type="button" class="primary-btn">ආයෙ සෙල්ලම් කරමු! ↻</button>
+                        <button id="btn-change-mode" type="button" class="secondary-btn">Mode මාරු කරන්න</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Share Score Card Modal -->
+            <div id="overlay-share" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+                <div class="modal-card share-card">
+                    <div class="settings-header">
+                        <h2 id="share-modal-title">📲 Share Score Card</h2>
+                        <button id="btn-share-close" type="button" class="icon-btn settings-close-btn" aria-label="Close share card">✕</button>
+                    </div>
+                    <img id="share-card-preview" class="share-card-preview" alt="Shareable Score Card" src="">
+                    <div class="share-actions">
+                        <button id="btn-share-now" type="button" class="primary-btn">📲 Share</button>
+                        <button id="btn-share-download" type="button" class="secondary-btn">⬇️ Download PNG</button>
+                        <button id="btn-share-copy" type="button" class="secondary-btn">📋 Copy Text</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Full Reset Confirmation Modal -->
+            <div id="overlay-reset-confirm" class="overlay hidden">
+                <div class="modal-card compact">
+                    <h2>සියල්ල Reset කරන්නද? ⚠️</h2>
+                    <p class="subtitle">
+                        මුළු ලකුණු, unlocks, saved game, සහ high scores සියල්ල 0 කරලා මුල ඉඳලාම පටන් ගන්නද?
+                    </p>
+                    <div class="gameover-actions">
+                        <button id="btn-reset-confirm" type="button" class="danger-btn">ඔව්, Reset කරන්න</button>
+                        <button id="btn-reset-cancel" type="button" class="secondary-btn">නැහැ, ආපසු</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Modal -->
+            <div id="overlay-settings" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+                <div class="modal-card settings-card">
+                    <div class="settings-header">
+                        <h2 id="settings-title">⚙️ Settings</h2>
+                        <button id="btn-settings-close" type="button" class="icon-btn settings-close-btn" aria-label="Close settings">✕</button>
+                    </div>
+
+                    <div class="settings-group">
+                        <div class="setting-row">
+                            <div class="setting-label-row">
+                                <label for="slider-music">🎵 Music Volume</label>
+                                <span id="val-music-vol" class="setting-val">35%</span>
+                            </div>
+                            <div class="slider-control">
+                                <input id="slider-music" type="range" min="0" max="100" step="1" value="35">
+                                <button id="btn-music-mute" type="button" class="mini-toggle-btn" aria-label="Mute Music">🎵</button>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div class="setting-label-row">
+                                <label for="slider-sfx">🔊 SFX Volume</label>
+                                <span id="val-sfx-vol" class="setting-val">70%</span>
+                            </div>
+                            <div class="slider-control">
+                                <input id="slider-sfx" type="range" min="0" max="100" step="1" value="70">
+                                <button id="btn-sfx-mute" type="button" class="mini-toggle-btn" aria-label="Mute SFX">🔊</button>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <span class="setting-title">🎶 BG Music Track</span>
+                            <div class="chip-grid" role="group" aria-label="Background Music Track">
+                                <button type="button" class="chip-btn track-btn active" data-track="tea">🍵 Tea Lo-fi</button>
+                                <button type="button" class="chip-btn track-btn" data-track="forest">🌿 Forest Pad</button>
+                                <button type="button" class="chip-btn track-btn" data-track="night">🌙 Starry Night</button>
+                                <button type="button" class="chip-btn track-btn" data-track="off">🔇 Off</button>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <span class="setting-title">🖼️ Background Theme</span>
+                            <div class="chip-grid five-col" role="group" aria-label="Background Theme">
+                                <button type="button" class="chip-btn theme-btn active" data-theme="home">🏠 Home</button>
+                                <button type="button" class="chip-btn theme-btn" data-theme="city">🌆 City</button>
+                                <button type="button" class="chip-btn theme-btn" data-theme="night">🌙 Night</button>
+                                <button type="button" class="chip-btn theme-btn" data-theme="forest">🌲 Forest</button>
+                                <button type="button" class="chip-btn theme-btn" data-theme="beach">🏖️ Beach</button>
+                            </div>
+                        </div>
+
+                        <div class="setting-row lang-placeholder-row">
+                            <span id="lbl-lang" class="setting-title">🌐 Language / භාෂාව</span>
+                            <div class="chip-grid two-col" role="group" aria-label="Language Selection">
+                                <button type="button" class="chip-btn lang-btn active" data-lang="si">සිංහල</button>
+                                <button type="button" class="chip-btn lang-btn" data-lang="en">English</button>
+                            </div>
+                        </div>
+
+                        <div class="setting-row haptics-row">
+                            <div class="setting-label-row compact">
+                                <span id="lbl-haptics" class="setting-title" style="margin:0;">📳 Vibration / කම්පනය</span>
+                                <button id="btn-haptics-toggle" type="button" class="chip-btn active" aria-pressed="true">On</button>
+                            </div>
+                        </div>
+
+                        <!-- 4-Card Full-Body Characters & Unlocks Showcase -->
+                        <div class="setting-row showcase-section">
+                            <span id="lbl-characters-section" class="setting-title">🎭 චරිත &amp; Unlocks</span>
+                            <div class="showcase-grid" role="group" aria-label="Characters and Unlocks">
+                                <button type="button" class="char-card showcase active" data-avatar="default" aria-pressed="true">
+                                    <canvas class="char-preview-canvas tall" width="112" height="92" data-preview-avatar="default"></canvas>
+                                    <span class="char-card-name" data-char-label="default">ඩොජ් බෝයි</span>
+                                    <span class="char-card-status" data-char-status="default">තෝරාගෙන ඇත ✓</span>
+                                </button>
+                                <button type="button" class="char-card showcase" data-avatar="girl" aria-pressed="false">
+                                    <canvas class="char-preview-canvas tall" width="112" height="92" data-preview-avatar="girl"></canvas>
+                                    <span class="char-card-name" data-char-label="girl">ඩොජ් ගර්ල්</span>
+                                    <span class="char-card-status" data-char-status="girl">තෝරන්න</span>
+                                </button>
+                                <button type="button" class="char-card showcase locked" data-avatar="capeHero" aria-pressed="false">
+                                    <canvas class="char-preview-canvas tall" width="112" height="92" data-preview-avatar="capeHero"></canvas>
+                                    <span class="char-card-lock" data-hero-lock>🔒</span>
+                                    <span class="char-card-name" data-char-label="capeHero">සුපිරි වීරයා</span>
+                                    <div class="mini-progress">
+                                        <div class="mini-progress-fill" id="card-hero-progress"></div>
+                                    </div>
+                                    <span class="mini-progress-text" id="card-hero-progress-text">0 / 100,000</span>
+                                    <span class="char-card-status" data-char-status="capeHero">🔒 100,000</span>
+                                </button>
+                                <button type="button" class="char-card showcase heart-card locked" id="card-extra-heart">
+                                    <div class="heart-art">
+                                        <span class="heart-glow">❤️</span>
+                                        <span class="heart-upgrade-badge">3 → 4 ❤️</span>
+                                    </div>
+                                    <span class="char-card-lock" id="card-heart-lock">🔒</span>
+                                    <span class="char-card-name" id="card-heart-title">+1 හදවත</span>
+                                    <div class="mini-progress">
+                                        <div class="mini-progress-fill heart" id="card-heart-progress"></div>
+                                    </div>
+                                    <span class="mini-progress-text" id="card-heart-progress-text">0 / 200,000</span>
+                                    <span class="char-card-status" id="card-heart-status">🔒 200,000</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-footer-actions">
+                        <button id="btn-open-credits" type="button" class="credits-open-btn">📜 Credits &amp; නිර්මාණ විස්තර</button>
+                        <button id="btn-replay-ending" type="button" class="ending-replay-btn hidden">🎁 අවසාන දර්ශනය</button>
+                        <button id="btn-settings-done" type="button" class="primary-btn">හරි (Done)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 200,000 Grand Ending Celebration Overlay (keeps center semicircle clearly visible) -->
+            <div id="overlay-ending" class="overlay ending-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ending-title">
+                <div class="ending-banner">
+                    <h2 id="ending-title">🎉 ඔයා දින්නා!</h2>
+                    <p id="ending-subtitle" class="ending-subtitle">ප්‍රශ්නවලින් බේරිලා, අභියෝග ජයගෙන ඔයා ජීවිතය දින්නා!</p>
+                    <span id="ending-hero-badge" class="ending-hero-badge"></span>
+                </div>
+                <div class="ending-actions">
+                    <button id="btn-ending-continue" type="button" class="primary-btn">දිගටම Play කරන්න</button>
+                    <button id="btn-ending-credits" type="button" class="credits-open-btn">📜 Credits බලන්න</button>
+                    <button id="btn-ending-reset" type="button" class="secondary-btn">🔄 මුල ඉඳලා Reset</button>
+                </div>
+            </div>
+
+            <!-- Cinematic Rolling Credits Overlay -->
+            <div id="overlay-credits" class="overlay credits-overlay hidden" role="dialog" aria-modal="true" aria-label="Credits">
+                <div class="credits-viewport" id="credits-viewport">
+                    <div class="credits-roll" id="credits-roll">
+                        <div class="credits-brand-header">
+                            <svg class="isi-logo isi-logo-header" viewBox="0 0 220 96" role="img" aria-label="I.$.I">
+                                <use href="#isi-monogram"/>
+                                <g clip-path="url(#isiBadgeClip)">
+                                    <rect class="isi-sheen" x="-70" y="0" width="56" height="96" transform="skewX(-20)" fill="url(#isiSheenGrad)"/>
+                                </g>
+                            </svg>
+                            <h2 id="credits-game-title" class="credits-title">බේරියන්!</h2>
+                            <p id="credits-tagline" class="credits-tagline"></p>
+                        </div>
+
+                        <div id="credits-sections" class="credits-sections"></div>
+                        <section id="credits-closing-card" class="credits-closing-card hidden"></section>
+                    </div>
+
+                    <!-- Cinematic Rainbow Finale Stage (centered after last line scrolls past) -->
+                    <div id="credits-finale" class="credits-finale hidden" aria-live="polite">
+                        <svg class="isi-logo isi-logo-finale" viewBox="0 0 220 96" role="img" aria-label="I.$.I">
+                            <use href="#isi-monogram"/>
+                        </svg>
+                        <p id="credits-finale-words" class="rainbow-finale-text">Play. Laugh. Dodge.</p>
+                    </div>
+
+                    <div id="credits-end-replay" class="credits-end-replay hidden">
+                        <svg class="isi-logo isi-logo-footer" viewBox="0 0 220 96" role="img" aria-label="I.$.I">
+                            <use href="#isi-monogram"/>
+                        </svg>
+                        <button id="btn-credits-finale-replay" type="button" class="primary-btn">↻ Replay</button>
+                    </div>
+                </div>
+
+                <div class="credits-controls">
+                    <button id="btn-credits-pause" type="button" class="credits-ctrl-btn">⏸ Pause</button>
+                    <button id="btn-credits-replay" type="button" class="credits-ctrl-btn">↻ Replay</button>
+                    <button id="btn-credits-music" type="button" class="credits-ctrl-btn">🎵 Music: On</button>
+                    <button id="btn-credits-close" type="button" class="credits-ctrl-btn close">✕ Close</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Mobile & Touch Controls -->
+        <section class="touch-controls" aria-label="Touch Controls">
+            <div class="lane-btns">
+                <button id="btn-up" type="button" class="control-btn" aria-label="උඩ Lane එක">▲ උඩට</button>
+                <button id="btn-down" type="button" class="control-btn" aria-label="යට Lane එක">▼ යටට</button>
+            </div>
+            <button id="btn-duck" type="button" class="duck-btn" aria-label="Dodge කරන්න">
+                📱 Phone බලන්න! (Dodge)
+            </button>
+        </section>
+
+        <footer class="footer-note">
+            <kbd>↑/↓</kbd> · <kbd>W/S</kbd> Lane · <kbd>Space</kbd> Dodge (10s) · <span class="legend-bad">● රතු = -1,000 / -1❤️</span> · <span class="legend-good">● කොළ = +1,000</span>
+        </footer>
+    </main>
+
+    <!-- Classic scripts so double-clicking index.html via file:// works with zero CORS errors -->
+    <script src="js/i18n.js"></script>
+    <script src="js/questions.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/game.js"></script>
+
+    <!-- Register offline Service Worker only on https: or localhost -->
+    <script>
+        (function () {
+            var isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || isLocal)) {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker.register('./sw.js').catch(function () {
+                        // Ignore registration failure silently
+                    });
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
