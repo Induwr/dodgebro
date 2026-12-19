@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'nanda-dodge-v12';
+const CACHE_NAME = 'nanda-dodge-v14';
 const APP_ASSETS = [
     './',
     './index.html',

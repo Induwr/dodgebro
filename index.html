@@ -5,19 +5,22 @@
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#9d174d">
-    <meta name="description" content="බේරියන්! — ප්‍රශ්න වලින් බේරෙන්න! Dodge the Drama — Funny Sri Lankan HTML5 dodge game with 4 modes, 120 questions, power-ups & offline PWA.">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="DodgeBro!">
+    <meta name="description" content="ප්‍රශ්න වලින් බේරියන්! DodgeBro! — Funny Sri Lankan HTML5 dodge game with 4 modes, 120 questions, power-ups & offline PWA.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://induwr.github.io/dodgebro/">
-    <meta property="og:title" content="බේරියන්! • DodgeBro!">
+    <meta property="og:title" content="ප්‍රශ්න වලින් බේරියන්! • DodgeBro!">
     <meta property="og:description" content="ප්‍රශ්න වලින් බේරෙන්න! Dodge the Drama — 4 modes, 120 Sinhala/English questions & power-ups. Can you beat my score?">
     <meta property="og:image" content="https://induwr.github.io/dodgebro/og-preview.jpg">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="675">
-    <meta property="og:image:alt" content="බේරියන්! • DodgeBro! — ප්‍රශ්න වලින් බේරෙන්න">
+    <meta property="og:image:alt" content="ප්‍රශ්න වලින් බේරියන්! • DodgeBro!">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://induwr.github.io/dodgebro/og-preview.jpg">
-    <title>බේරියන්! — ප්‍රශ්න වලින් බේරෙන්න</title>
+    <title>ප්‍රශ්න වලින් බේරියන්! — DodgeBro!</title>
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="css/style.css">
@@ -79,20 +82,53 @@
     </svg>
 
     <main class="app-shell">
-        <header class="top-bar">
-            <div class="title-wrap">
-                <div class="title-stack">
-                    <h1>බේරියන්!</h1>
-                    <span id="hud-mode-subtitle" class="mode-subtitle">ප්‍රශ්න වලින් බේරෙන්න</span>
+        <div class="hud-row">
+            <header class="top-bar">
+                <div class="title-wrap">
+                    <div class="title-stack">
+                        <h1>ප්‍රශ්න වලින් බේරියන්!</h1>
+                        <span id="hud-mode-subtitle" class="mode-subtitle">DodgeBro!</span>
+                    </div>
+                    <span id="hud-stage" class="stage-pill">තේ වෙලාව 🍵</span>
                 </div>
-                <span id="hud-stage" class="stage-pill">තේ වෙලාව 🍵</span>
+                <div class="top-actions">
+                    <button id="btn-pause" type="button" class="icon-btn" aria-label="Pause" disabled>⏸</button>
+                    <button id="btn-mute" type="button" class="icon-btn" aria-label="ශබ්දය නවත්තන්න">🔊</button>
+                    <button id="btn-fullscreen" type="button" class="icon-btn hidden" aria-label="Fullscreen">⛶</button>
+                    <button id="btn-settings" type="button" class="icon-btn" aria-label="Settings">⚙️</button>
+                </div>
+            </header>
+
+            <section class="hud-strip" aria-label="ක්‍රීඩා තොරතුරු">
+                <div class="hud-card">
+                    <span class="hud-label">වටයේ ලකුණු</span>
+                    <strong id="hud-score">0</strong>
+                </div>
+                <div class="hud-card">
+                    <span class="hud-label">Streak</span>
+                    <strong id="hud-combo">0</strong>
+                </div>
+                <div class="hud-card">
+                    <span class="hud-label">හොඳම</span>
+                    <strong id="hud-high-score">0</strong>
+                </div>
+                <div class="hud-card hearts-card">
+                    <span class="hud-label">සිතේ ඉවසීම</span>
+                    <div id="hud-hearts" class="hearts" aria-label="Hearts">
+                        <span class="heart active">❤️</span>
+                        <span class="heart active">❤️</span>
+                        <span class="heart active">❤️</span>
+                    </div>
+                </div>
+            </section>
+
+            <div class="dodge-meter" aria-live="polite">
+                <div class="dodge-track">
+                    <div id="dodge-bar-fill" class="dodge-fill ready"></div>
+                </div>
+                <span id="dodge-bar-label" class="dodge-label">Shield සූදානම්! (Space)</span>
             </div>
-            <div class="top-actions">
-                <button id="btn-pause" type="button" class="icon-btn" aria-label="Pause" disabled>⏸</button>
-                <button id="btn-mute" type="button" class="icon-btn" aria-label="ශබ්දය නවත්තන්න">🔊</button>
-                <button id="btn-settings" type="button" class="icon-btn" aria-label="Settings">⚙️</button>
-            </div>
-        </header>
+        </div>
 
         <!-- Slim Top Cumulative Progress Bar (100,000 Hero / 200,000 +1 Heart) -->
         <section class="progress-bar-wrap" aria-label="මුළු ලකුණු ප්‍රගතිය">
@@ -108,36 +144,6 @@
                 <span class="progress-tick" style="left: 50%;" aria-hidden="true"></span>
             </div>
         </section>
-
-        <section class="hud-strip" aria-label="ක්‍රීඩා තොරතුරු">
-            <div class="hud-card">
-                <span class="hud-label">වටයේ ලකුණු</span>
-                <strong id="hud-score">0</strong>
-            </div>
-            <div class="hud-card">
-                <span class="hud-label">Streak</span>
-                <strong id="hud-combo">0</strong>
-            </div>
-            <div class="hud-card">
-                <span class="hud-label">හොඳම</span>
-                <strong id="hud-high-score">0</strong>
-            </div>
-            <div class="hud-card hearts-card">
-                <span class="hud-label">සිතේ ඉවසීම</span>
-                <div id="hud-hearts" class="hearts" aria-label="Hearts">
-                    <span class="heart active">❤️</span>
-                    <span class="heart active">❤️</span>
-                    <span class="heart active">❤️</span>
-                </div>
-            </div>
-        </section>
-
-        <div class="dodge-meter" aria-live="polite">
-            <div class="dodge-track">
-                <div id="dodge-bar-fill" class="dodge-fill ready"></div>
-            </div>
-            <span id="dodge-bar-label" class="dodge-label">Dodge සූදානම්! (Space)</span>
-        </div>
 
         <section class="stage-frame">
             <canvas id="game-canvas" width="960" height="540" aria-label="නැන්දාගේ ප්‍රශ්නවලින් බේරෙන්න ක්‍රීඩා පිටිය"></canvas>
@@ -199,7 +205,7 @@
 
                     <ul class="tips-list">
                         <li><span class="dot green-dot"></span> <strong>කොළ ප්‍රශ්න (★)</strong> → ඒ lane එකේම කෙළින් ඉන්න: <strong>+1,000</strong>!</li>
-                        <li><span class="dot red-dot"></span> <strong>රතු ප්‍රශ්න (!)</strong> → වැදුණොත් <strong>-1,000</strong> සහ <strong>-1 ❤️</strong>! Lane මාරු / <kbd>Space</kbd> Phone බලන්න (10s recharge).</li>
+                        <li><span class="dot red-dot"></span> <strong>රතු ප්‍රශ්න (!)</strong> → වැදුණොත් <strong>-1,000</strong> සහ <strong>-1 ❤️</strong>! Lane මාරු / <kbd>Space</kbd> 🛡️ Shield (10s recharge).</li>
                         <li>🎯 <strong>100,000</strong> = සුපිරි වීරයා · <strong>200,000</strong> = +1 හදවත · Auto-save &amp; Continue තියෙනවා!</li>
                     </ul>
 
@@ -447,7 +453,7 @@
                                     <rect class="isi-sheen" x="-70" y="0" width="56" height="96" transform="skewX(-20)" fill="url(#isiSheenGrad)"/>
                                 </g>
                             </svg>
-                            <h2 id="credits-game-title" class="credits-title">බේරියන්!</h2>
+                            <h2 id="credits-game-title" class="credits-title">ප්‍රශ්න වලින් බේරියන්!</h2>
                             <p id="credits-tagline" class="credits-tagline"></p>
                         </div>
 
@@ -486,15 +492,53 @@
                 <button id="btn-up" type="button" class="control-btn" aria-label="උඩ Lane එක">▲ උඩට</button>
                 <button id="btn-down" type="button" class="control-btn" aria-label="යට Lane එක">▼ යටට</button>
             </div>
-            <button id="btn-duck" type="button" class="duck-btn" aria-label="Dodge කරන්න">
-                📱 Phone බලන්න! (Dodge)
-            </button>
+            <button id="btn-duck" type="button" class="duck-btn" aria-label="Shield (බේරෙන්න)">🛡️ Shield</button>
         </section>
 
         <footer class="footer-note">
-            <kbd>↑/↓</kbd> · <kbd>W/S</kbd> Lane · <kbd>Space</kbd> Dodge (10s) · <span class="legend-bad">● රතු = -1,000 / -1❤️</span> · <span class="legend-good">● කොළ = +1,000</span>
+            <kbd>↑/↓</kbd> · <kbd>W/S</kbd> Lane · <kbd>Space</kbd> Shield (10s) · <span class="legend-bad">● රතු = -1,000 / -1❤️</span> · <span class="legend-good">● කොළ = +1,000</span>
         </footer>
     </main>
+
+    <!-- Mobile-Only PWA Install Gate (shown only on mobile browsers when !ALLOW_MOBILE_BROWSER_PLAY && !isStandalone) -->
+    <div id="overlay-install-gate" class="install-gate hidden" role="dialog" aria-modal="true" aria-labelledby="install-gate-title">
+        <div class="install-gate-card">
+            <svg class="isi-logo install-gate-logo" viewBox="0 0 220 96" role="img" aria-label="I.$.I">
+                <use href="#isi-monogram"/>
+            </svg>
+            <h2 id="install-gate-title">DodgeBro!</h2>
+            <p class="install-gate-msg">
+                Phone එකේ Full-screen &amp; Offline play කරන්න මුලින්ම App එක Install කරගන්න!
+            </p>
+            <p class="install-gate-sub">
+                දැනටමත් Install කරලා නම් Home Screen එකේ <strong>DodgeBro!</strong> icon එකෙන් open කරන්න.
+            </p>
+
+            <!-- Always-visible ~20s reassurance notice (before & during install) -->
+            <div id="install-wait-notice" class="install-wait-notice" role="status" aria-live="polite">
+                <p>⏳ Install වෙලා Home Screen එකට add වෙන්න තත්පර 20ක් වගේ කාලයක් යන්න පුළුවන්. එතකම් ඉවසලා ඉන්න — කිසිම දේකට බය වෙන්න එපා!</p>
+                <p class="install-wait-warn">වරක් Install ඔබලා ඉවර වෙනකම් නැවත නැවත ඔබන්න එපා.</p>
+            </div>
+
+            <!-- Live status box during installing / after appinstalled -->
+            <div id="install-status-box" class="install-status-box hidden" role="status" aria-live="polite">
+                <span id="install-spinner" class="install-spinner" aria-hidden="true"></span>
+                <p id="install-status-text"></p>
+            </div>
+
+            <button id="btn-install-app" type="button" class="primary-btn install-app-btn hidden">📲 Install DodgeBro!</button>
+            <button id="btn-install-skip" type="button" class="secondary-btn install-skip-btn hidden">Browser එකෙන් Play කරන්න</button>
+
+            <div id="install-fallback" class="install-fallback">
+                <p class="install-fallback-title">Install බොත්තම නොපෙනේ නම්:</p>
+                <ul>
+                    <li><strong>WhatsApp / FB ඇතුළේ නම්:</strong> ⋮ → <em>Open in Chrome / Safari</em></li>
+                    <li><strong>Android (Chrome):</strong> ⋮ → <em>Install and create shortcut</em> → <em>Install</em></li>
+                    <li><strong>iPhone (Safari):</strong> Share → <em>Add to Home Screen</em> → <em>Open as Web App (On)</em> → <em>Add</em></li>
+                </ul>
+            </div>
+        </div>
+    </div>
 
     <!-- Classic scripts so double-clicking index.html via file:// works with zero CORS errors -->
     <script src="js/i18n.js"></script>
